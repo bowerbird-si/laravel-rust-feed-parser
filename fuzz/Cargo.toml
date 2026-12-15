@@ -1,0 +1,40 @@
+[package]
+name = "laravel-rust-feed-parser-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+laravel-rust-feed-parser-core = { path = "../crates/laravel-rust-feed-parser-core" }
+
+[[bin]]
+name = "parse_feed"
+path = "fuzz_targets/parse_feed.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sanitize_html"
+path = "fuzz_targets/sanitize_html.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "discover_html"
+path = "fuzz_targets/discover_html.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_date"
+path = "fuzz_targets/parse_date.rs"
+test = false
+doc = false
+bench = false

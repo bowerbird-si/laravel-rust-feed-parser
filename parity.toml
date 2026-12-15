@@ -37,50 +37,87 @@ verified = 2026-12-15
 [[ability]]
 id = "format.rss_20"
 upstream = "SimplePie RSS 2.0 parsing and TYPE_RSS_20 detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+]
 
 [[ability]]
 id = "format.rss_10"
 upstream = "SimplePie RSS 1.0 (RDF) parsing and TYPE_RSS_10 detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss10-rdf",
+]
 
 [[ability]]
 id = "format.rss_090"
 upstream = "SimplePie RSS 0.90 (RDF) parsing and TYPE_RSS_090 detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss090-rdf",
+]
 
 [[ability]]
 id = "format.rss_091"
 upstream = "SimplePie RSS 0.91 (Netscape and Userland) parsing and TYPE_RSS_091* detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss091-netscape",
+]
 
 [[ability]]
 id = "format.rss_092_094"
 upstream = "SimplePie RSS 0.92, 0.93 and 0.94 parsing and TYPE_RSS_092..094 detection"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss092",
+  "conformance/cases/feeds.json#feed-rss093",
+  "conformance/cases/feeds.json#feed-rss094",
+]
 
 [[ability]]
 id = "format.atom_10"
 upstream = "SimplePie Atom 1.0 parsing (text/html/xhtml/base64 constructs) and TYPE_ATOM_10 detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "format.atom_03"
 upstream = "SimplePie Atom 0.3 parsing (escaped/xml/base64 modes) and TYPE_ATOM_03 detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom03",
+]
 
 [[ability]]
 id = "format.fault_tolerance"
 upstream = "SimplePie::init() error reporting on unknown/malformed XML, HTML entity decoding in XML, BOM handling"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::rejects_xml_doctype_xxe_and_billion_laughs_without_expanding",
+  "conformance/cases/feeds.json#feed-html-entities-in-xml",
+  "conformance/cases/feeds.json#feed-fault-unknown-root",
+  "conformance/cases/feeds.json#feed-fault-malformed-xml",
+]
 
 # ---------------------------------------------------------------------------
 # Character-set detection and encoding
@@ -89,20 +126,36 @@ core = true
 [[ability]]
 id = "encoding.xml_detection"
 upstream = "Misc::xml_encoding() BOM (UTF-8/16/32) and XML declaration charset detection"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::encodings_match_php_fixtures",
+  "conformance/cases/encodings.json#enc-utf8-bom",
+  "conformance/cases/encodings.json#enc-utf16be-bom",
+  "conformance/cases/encodings.json#enc-utf32be-bom",
+]
 
 [[ability]]
 id = "encoding.transcoding"
 upstream = "Misc::change_encoding() and SimplePie::set_input_encoding() transcoding to UTF-8"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::encodings_match_php_fixtures",
+  "conformance/cases/encodings.json#enc-iso-8859-1",
+  "conformance/cases/encodings.json#enc-windows-1252",
+  "conformance/cases/encodings.json#enc-input-encoding-override",
+]
 
 [[ability]]
 id = "encoding.output_encoding"
 upstream = "SimplePie::set_output_encoding() and get_encoding()"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Rust string APIs are always UTF-8; non-UTF-8 input encodings are detected and transcoded to UTF-8 during parsing."
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::encodings_match_php_fixtures",
+]
 
 # ---------------------------------------------------------------------------
 # Feed-level metadata and item collection
@@ -111,68 +164,120 @@ core = false
 [[ability]]
 id = "feed.title_and_description"
 upstream = "SimplePie::get_title() and get_description() across Atom, RSS, DC and iTunes"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.links_and_permalink"
 upstream = "SimplePie::get_links(), get_link(), get_permalink(), IANA relation aliasing, HTTP Link header and subscribe_url()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.authors_and_contributors"
 upstream = "SimplePie::get_authors(), get_author(), get_contributors() and get_contributor()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+  "conformance/cases/feeds.json#feed-rss10-rdf",
+]
 
 [[ability]]
 id = "feed.categories"
 upstream = "SimplePie::get_categories() and get_category() across Atom, RSS and DC"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.copyright_and_language"
 upstream = "SimplePie::get_copyright() and get_language() (element, DC, xml:lang, HTTP Content-Language)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.image"
 upstream = "SimplePie::get_image_title(), get_image_url(), get_image_link(), get_image_width() (default 88) and get_image_height() (default 31)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-rss20-image-default-dimensions",
+]
 
 [[ability]]
 id = "feed.geo"
 upstream = "SimplePie::get_latitude() and get_longitude() (W3C Basic Geo and GeoRSS)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "feed.base_url"
 upstream = "SimplePie::get_base() xml:base inheritance, alternate/self link and feed URL fallback"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.raw_tags"
 upstream = "SimplePie::get_feed_tags(), get_channel_tags() and get_image_tags()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "feed.items_order_and_slice"
 upstream = "SimplePie::get_items(), get_item(), get_item_quantity(), enable_order_by_date(), sort_items() and set_item_limit()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-ordering-dateless-and-slice",
+  "conformance/cases/feeds.json#feed-ordering-disabled",
+]
 
 [[ability]]
 id = "feed.merge_items"
 upstream = "SimplePie::merge_items() multifeed merging, per-feed limit and date ordering"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-merge-items",
+]
 
 # ---------------------------------------------------------------------------
 # Item-level metadata and namespaces
@@ -181,74 +286,133 @@ core = true
 [[ability]]
 id = "item.id"
 upstream = "Item::get_id() precedence (atom:id, guid, dc:identifier, rdf:about) and MD5 hash fallback"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-item-id-hash-fallback",
+  "conformance/cases/feeds.json#feed-rss10-rdf",
+]
 
 [[ability]]
 id = "item.title"
 upstream = "Item::get_title() across Atom 1.0/0.3, RSS 1.0/0.90/2.0 and DC"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "item.description_and_content"
 upstream = "Item::get_description() and get_content() precedence (atom, content:encoded, description, dc, itunes) and cross-fallback"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "item.links_and_permalink"
 upstream = "Item::get_links(), get_link(), get_permalink() (including guid isPermaLink and enclosure fallback)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "item.authors_and_contributors"
 upstream = "Item::get_authors(), get_author(), get_contributors() and get_contributor() with source and feed fallback"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+  "conformance/cases/feeds.json#feed-rss20-full",
+]
 
 [[ability]]
 id = "item.categories"
 upstream = "Item::get_categories() and get_category() across Atom, RSS and DC"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-rss10-rdf",
+]
 
 [[ability]]
 id = "item.dates"
 upstream = "Item::get_date(), get_gmdate(), get_updated_date(), get_updated_gmdate() and Parse\\Date timezone normalisation"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::dates_match_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/dates.json#date-w3cdtf-plus-offset",
+  "conformance/cases/dates.json#date-rfc2822-named-est",
+  "conformance/cases/dates.json#date-rfc850",
+  "conformance/cases/dates.json#date-asctime",
+]
 
 [[ability]]
 id = "item.copyright"
 upstream = "Item::get_copyright() across atom:rights and dc:rights"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+  "conformance/cases/feeds.json#feed-rss10-rdf",
+]
 
 [[ability]]
 id = "item.geo"
 upstream = "Item::get_latitude() and get_longitude() (W3C Basic Geo and GeoRSS)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "item.thumbnail"
 upstream = "Item::get_thumbnail() (media:thumbnail attributes and URL resolution)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "item.source"
 upstream = "Item::get_source() (atom:source metadata accessors)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "item.raw_tags"
 upstream = "Item::get_item_tags()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+]
 
 # ---------------------------------------------------------------------------
 # Enclosures, Media RSS and iTunes
@@ -257,38 +421,61 @@ core = false
 [[ability]]
 id = "enclosure.rss_and_atom"
 upstream = "Item::get_enclosures() for RSS <enclosure> and Atom <link rel='enclosure'>"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-atom10-full",
+]
 
 [[ability]]
 id = "enclosure.media_rss"
 upstream = "Media RSS <media:group> and <media:content> extraction, namespace typo normalisation and hierarchy inheritance"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "enclosure.media_metadata"
 upstream = "Enclosure captions, categories (including iTunes), copyright, credits, description, hashes, keywords, player, ratings, restrictions and thumbnails"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "enclosure.itunes_duration"
 upstream = "iTunes <itunes:duration> parsing (HH:MM:SS, MM:SS, SS) and Enclosure::get_duration()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "enclosure.helpers"
 upstream = "Enclosure::get_extension(), get_size(), get_handler() and get_real_type()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::feeds_match_php_fixtures",
+  "conformance/cases/feeds.json#feed-rss20-full",
+  "conformance/cases/feeds.json#feed-namespaces-itunes-mediarss-geo",
+]
 
 [[ability]]
 id = "enclosure.legacy_embed"
 upstream = "Enclosure::embed(), native_embed() and Misc::output_javascript()"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Legacy Flash, QuickTime, and Windows Media <embed> HTML generation is omitted; applications render media enclosures with modern HTML5 elements using the typed Enclosure URL and MIME type."
 
 # ---------------------------------------------------------------------------
 # HTML sanitiser and IRI resolution
@@ -297,32 +484,64 @@ core = false
 [[ability]]
 id = "sanitize.strip_tags"
 upstream = "Sanitize::strip_htmltags() and encode_instead_of_strip()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "conformance/cases/sanitize.json#sanitize-html-strip-dangerous-tags",
+  "conformance/cases/sanitize.json#sanitize-html-encode-instead-of-strip",
+]
 
 [[ability]]
 id = "sanitize.attributes"
 upstream = "Sanitize::strip_attributes(), rename_attributes() and add_attributes()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::sanitizer_strips_all_event_handlers_and_dangerous_url_schemes",
+  "conformance/cases/sanitize.json#sanitize-html-strip-default-attributes",
+  "conformance/cases/sanitize.json#sanitize-html-rename-attributes",
+  "conformance/cases/sanitize.json#sanitize-html-add-attributes",
+]
 
 [[ability]]
 id = "sanitize.comments_and_div"
 upstream = "Sanitize::strip_comments() and remove_div()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "conformance/cases/sanitize.json#sanitize-html-strip-comments-true",
+  "conformance/cases/sanitize.json#sanitize-html-keep-div",
+]
 
 [[ability]]
 id = "sanitize.url_resolution"
 upstream = "Sanitize::replace_urls(), set_url_replacements(), set_https_domains() and IRI::absolutize()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::iri_matches_php_fixtures",
+  "conformance/cases/sanitize.json#sanitize-html-resolve-relative-urls",
+  "conformance/cases/sanitize.json#sanitize-html-https-domains",
+  "conformance/cases/iri.json#iri-parent-dot-segments",
+]
 
 [[ability]]
 id = "sanitize.constructs"
 upstream = "Sanitize::sanitize() across CONSTRUCT_TEXT, HTML, XHTML, BASE64, IRI and MAYBE_HTML"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "conformance/cases/sanitize.json#sanitize-text-escaping",
+  "conformance/cases/sanitize.json#sanitize-xhtml-construct",
+  "conformance/cases/sanitize.json#sanitize-base64-html",
+  "conformance/cases/sanitize.json#sanitize-maybe-html-plain",
+  "conformance/cases/sanitize.json#sanitize-maybe-html-markup",
+]
 
 # ---------------------------------------------------------------------------
 # Feed autodiscovery and content-type sniffing
@@ -331,20 +550,35 @@ core = true
 [[ability]]
 id = "discovery.content_type_sniffer"
 upstream = "Content\\Type\\Sniffer::get_type() (feed_or_html, text_or_binary, unknown, XML/RSS/Atom MIME)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::discovery_matches_php_fixtures",
+  "conformance/cases/discovery.json#sniffer-html-with-rss-root",
+  "conformance/cases/discovery.json#sniffer-html-with-atom-root",
+  "conformance/cases/discovery.json#sniffer-plain-binary",
+]
 
 [[ability]]
 id = "discovery.link_autodiscovery"
 upstream = "Locator::autodiscovery() (<link>, <a>, <area> rel='alternate'/'feed' and <base href> resolution)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::discovery_matches_php_fixtures",
+  "conformance/cases/discovery.json#discovery-html-link-elements",
+  "conformance/cases/discovery.json#discovery-html-base-href",
+]
 
 [[ability]]
 id = "discovery.body_and_extension"
 upstream = "Locator LOCATOR_LOCAL/REMOTE_EXTENSION/BODY, max_checked_feeds, get_rel_link() and get_all_discovered_feeds()"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/conformance.rs::discovery_matches_php_fixtures",
+  "conformance/cases/discovery.json#discovery-html-link-elements",
+]
 
 [[ability]]
 id = "discovery.force_feed"
@@ -365,8 +599,12 @@ core = true
 [[ability]]
 id = "fetch.security_and_limits"
 upstream = "Safe remote fetching (SSRF private/link-local IP blocking after DNS and per redirect, redirect/size/time caps) and bounded XML parsing"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::enforces_document_size_nesting_attributes_and_item_limits",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::ssrf_policy_blocks_private_loopback_link_local_and_mapped_ips",
+]
 
 [[ability]]
 id = "cache.feed_cache"
@@ -377,11 +615,13 @@ core = true
 [[ability]]
 id = "cache.legacy_drivers"
 upstream = "SimplePie legacy direct File/MySQL/Memcache/Memcached/Redis cache drivers"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Replaced by the framework-free FeedCache trait (with MemoryFeedCache) and the Laravel for Rust framework cache store adapter."
 
 [[ability]]
 id = "misc.legacy_php_apis"
 upstream = "PHP-specific deprecated/runtime APIs (Registry class overrides, force_fsockopen, set_curl_options, handle_content_type, get_favicon, set_image_handler, get_local_date, optional mf2)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "PHP-specific class registry overrides, cURL/fsockopen toggles, global header() helpers, deprecated favicon/image proxy endpoints, strftime(), and optional microformats plugins are replaced by typed Rust configuration and UTC date formatting."
