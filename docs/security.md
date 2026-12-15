@@ -18,7 +18,7 @@ Feeds and remote web pages are untrusted input. `laravel-rust-feed-parser` enfor
 - HTML comments are stripped by default (`strip_comments = true`). When a caller explicitly opts into retaining comments, breakout sequences (`--`, `-->`, `--!>`, leading `>`, trailing `-`) are removed from comment bodies.
 - Inline event handlers (`on*`) are stripped by default (`strip_all_event_handlers = true`), and unhandled URL-list or active attributes (`srcset`, `imagesrcset`, `ping`, `data`, `background`, `formaction`, `xlink:href`, `style`, `id`) are dropped by the attribute allowlist.
 - URL attributes, `CONSTRUCT_IRI` feed/item links, and HTTP `Link` headers are validated against the safe scheme allowlist (`http`, `https`, `mailto`, `ftp`, `irc`, `news`, `nntp`, `feed`, `tel`) by default (`block_dangerous_url_schemes = true`); rejected links are omitted.
-- Unrecognised Atom text construct types default to HTML-escaped text, binary Atom `<content>` payloads are omitted from HTML display getters, and invalid Base64 constructs fail closed.
+- Unrecognised Atom text construct types default to HTML-escaped text, binary Atom 1.0 `<content>` payloads are omitted from HTML display getters, unknown or binary Atom 0.3 constructs are HTML-escaped, and invalid Base64 constructs fail closed.
 
 ### SSRF, DNS rebinding, redirect, and size controls
 

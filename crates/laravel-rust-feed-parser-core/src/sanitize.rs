@@ -413,7 +413,7 @@ impl Sanitizer {
             rendered = normalize_outer_div(&rendered).trim().to_owned();
         }
 
-        rendered.replace("</source>", "")
+        rendered
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -950,6 +950,28 @@ mod tests {
             assert_dom_safe(&reparsed);
             let out2 = san.sanitize(&out, CONSTRUCT_HTML, "https://example.com/");
             assert_eq!(out, out2, "non-idempotent sanitization for {payload}");
+        }
+
+        // Also verify reparsed HTML5 DOM when strip_comments(false) is opted into:
+        // comment contents must stay inside Comment nodes and never become active Element nodes.
+        let keep_comments = Sanitizer::new(
+            SanitizerConfig::new().strip_comments(false),
+            ParseLimits::default(),
+        );
+        let tricky = "<p>hi<!-- -</source>-> <img src=x onerror=alert(1)> --></p>";
+        let out = keep_comments.sanitize(tricky, CONSTRUCT_HTML, "https://example.com/");
+        let reparsed = parse_html5_fragment(&out, &ParseLimits::default());
+        assert_eq!(reparsed.len(), 1);
+        if let HtmlNode::Element { tag, children, .. } = &reparsed[0] {
+            assert_eq!(tag, "p");
+            assert!(
+                children
+                    .iter()
+                    .all(|c| matches!(c, HtmlNode::Text(_) | HtmlNode::Comment(_))),
+                "no element may escape comment on HTML5 reparse: {children:?}"
+            );
+        } else {
+            panic!("expected <p> wrapper");
         }
     }
 }

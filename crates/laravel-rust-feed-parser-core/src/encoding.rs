@@ -186,11 +186,62 @@ fn extract_xml_http_charset(content_type: &str) -> Option<String> {
         return None;
     }
 
-    for param in content_type.split(';').skip(1) {
-        if let Some((k, v)) = param.split_once('=')
-            && k.trim().eq_ignore_ascii_case("charset")
-        {
-            let cleaned = v.trim().trim_matches(|c| c == '"' || c == '\'');
+    // Parse RFC 9110 media-type parameters respecting quoted-string values so `;` inside
+    // quoted parameters cannot be mistaken for a `charset` parameter.
+    let bytes = content_type.as_bytes();
+    let first_semi = bytes.iter().position(|&b| b == b';')?;
+    let mut i = first_semi + 1;
+    while i < bytes.len() {
+        while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b';') {
+            i += 1;
+        }
+        let name_start = i;
+        while i < bytes.len() && bytes[i] != b'=' && bytes[i] != b';' {
+            i += 1;
+        }
+        let name = content_type[name_start..i].trim();
+        if i >= bytes.len() || bytes[i] != b'=' {
+            continue;
+        }
+        i += 1; // skip '='
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let value = if i < bytes.len() && bytes[i] == b'"' {
+            i += 1;
+            let mut unescaped = String::new();
+            while i < bytes.len() {
+                if bytes[i] == b'\\' && i + 1 < bytes.len() {
+                    if let Some(ch) = content_type[i + 1..].chars().next() {
+                        unescaped.push(ch);
+                        i += 1 + ch.len_utf8();
+                    } else {
+                        i += 1;
+                    }
+                } else if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                } else {
+                    let ch = content_type[i..].chars().next().unwrap_or('\0');
+                    unescaped.push(ch);
+                    i += ch.len_utf8();
+                }
+            }
+            // Advance to next ';' if trailing chars exist after closing quote
+            while i < bytes.len() && bytes[i] != b';' {
+                i += 1;
+            }
+            unescaped
+        } else {
+            let val_start = i;
+            while i < bytes.len() && bytes[i] != b';' {
+                i += 1;
+            }
+            content_type[val_start..i].trim().to_owned()
+        };
+
+        if name.eq_ignore_ascii_case("charset") {
+            let cleaned = value.trim();
             if !cleaned.is_empty() {
                 return Some(cleaned.to_ascii_uppercase());
             }

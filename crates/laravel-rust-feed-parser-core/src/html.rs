@@ -552,18 +552,10 @@ pub(crate) fn parse_html(input: &str, limits: &ParseLimits) -> Vec<HtmlNode> {
 
     while i < len && node_count < limits.max_html_nodes {
         if bytes[i] == b'<' {
-            // Comment <!-- ... --> or <!-- ... --!>
+            // Comment <!-- ... --> or <!-- ... --!> in a single forward pass
             if input[i..].starts_with("<!--") {
                 let comment_start = i + 4;
-                let end_std = input[comment_start..].find("-->").map(|p| (p, 3usize));
-                let end_bang = input[comment_start..].find("--!>").map(|p| (p, 4usize));
-                let chosen = match (end_std, end_bang) {
-                    (Some(a), Some(b)) => Some(if a.0 <= b.0 { a } else { b }),
-                    (Some(a), None) => Some(a),
-                    (None, Some(b)) => Some(b),
-                    (None, None) => None,
-                };
-                if let Some((rel_end, term_len)) = chosen {
+                if let Some((rel_end, term_len)) = find_comment_terminator(&bytes[comment_start..]) {
                     let body = &input[comment_start..comment_start + rel_end];
                     line += count_newlines(&input[i..comment_start + rel_end + term_len]);
                     i = comment_start + rel_end + term_len;
@@ -997,6 +989,22 @@ fn is_boolean_attr(name: &str) -> bool {
 
 fn is_tag_name_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b':')
+}
+
+fn find_comment_terminator(bytes: &[u8]) -> Option<(usize, usize)> {
+    let mut k = 0;
+    while k + 2 < bytes.len() {
+        if bytes[k] == b'-' && bytes[k + 1] == b'-' {
+            if bytes[k + 2] == b'>' {
+                return Some((k, 3));
+            }
+            if k + 3 < bytes.len() && bytes[k + 2] == b'!' && bytes[k + 3] == b'>' {
+                return Some((k, 4));
+            }
+        }
+        k += 1;
+    }
+    None
 }
 
 fn count_newlines(s: &str) -> usize {

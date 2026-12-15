@@ -422,6 +422,15 @@ async fn cache_isolates_policies_and_discovery_does_not_pin_invalid_feeds() {
             .unwrap_err();
         assert!(matches!(err, FeedError::BlockedUrl(_)), "got: {err:?}");
 
+        // 1b. Two readers differing only in SanitizerConfig (e.g. strip_htmltags) get distinct cache keys
+        let mut iframe_allowed = FeedParserConfig::default();
+        iframe_allowed.sanitizer.strip_htmltags.retain(|t| t != "iframe");
+        let iframe_reader = FeedReader::new(iframe_allowed).unwrap();
+        assert_ne!(
+            permissive.feed_cache_key("https://example.com/policy-alias.xml"),
+            iframe_reader.feed_cache_key("https://example.com/policy-alias.xml")
+        );
+
         // 2. Discovery candidate with feed MIME type but broken XML must NOT be pinned in discovery cache.
         let attempts = Arc::new(AtomicUsize::new(0));
         let attempts_cb = Arc::clone(&attempts);

@@ -190,7 +190,14 @@ impl FeedParser {
             feed.header_links = parse_http_link_header(link_hdr, &sanitizer, &fallback_subscribe);
         }
 
-        feed.links = extract_feed_links(&feed, &sanitizer, &fallback_subscribe);
+        let mut budget_left = self.config.limits.max_total_text_bytes;
+        feed.links = extract_feed_links(
+            &feed,
+            &sanitizer,
+            &fallback_subscribe,
+            &mut budget_left,
+            self.config.limits.max_total_text_bytes,
+        )?;
         feed.base = compute_feed_base(&feed, &fallback_subscribe);
 
         feed.title = extract_feed_title(&feed, &sanitizer);
@@ -240,29 +247,21 @@ impl FeedParser {
         }
 
         let parent_media = ParentMediaDefaults::from_channel(&feed, &sanitizer);
-        let mut materialized_bytes = estimate_feed_header_bytes(&feed);
-        if materialized_bytes > self.config.limits.max_total_text_bytes {
-            return Err(FeedError::LimitExceeded {
-                limit: "max_total_text_bytes",
-                detail: format!(
-                    "materialized feed metadata exceeds limit {}",
-                    self.config.limits.max_total_text_bytes
-                ),
-            });
-        }
+        debit_model_budget(
+            &mut budget_left,
+            estimate_feed_header_bytes(&feed),
+            self.config.limits.max_total_text_bytes,
+        )?;
         let mut items = Vec::with_capacity(raw_items.len());
         for node in raw_items {
-            let item = extract_item(node, &feed, &parent_media, &sanitizer, &self.config.limits);
-            materialized_bytes = materialized_bytes.saturating_add(estimate_item_bytes(&item));
-            if materialized_bytes > self.config.limits.max_total_text_bytes {
-                return Err(FeedError::LimitExceeded {
-                    limit: "max_total_text_bytes",
-                    detail: format!(
-                        "materialized feed size exceeds limit {}",
-                        self.config.limits.max_total_text_bytes
-                    ),
-                });
-            }
+            let item = extract_item(
+                node,
+                &feed,
+                &parent_media,
+                &sanitizer,
+                &self.config.limits,
+                &mut budget_left,
+            )?;
             items.push(item);
         }
 
@@ -496,7 +495,9 @@ fn extract_feed_links(
     feed: &Feed,
     sanitizer: &Sanitizer,
     fallback_base: &str,
-) -> BTreeMap<String, Vec<String>> {
+    budget_left: &mut usize,
+    max_total_text_bytes: usize,
+) -> Result<BTreeMap<String, Vec<String>>, FeedError> {
     let mut links: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     if let Some(tags) = feed.channel_tags(NAMESPACE_ATOM_10, "link") {
@@ -505,6 +506,14 @@ fn extract_feed_links(
                 let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, fallback_base));
                 if !url.is_empty() {
+                    debit_model_budget(
+                        budget_left,
+                        rel.len()
+                            .saturating_add(url.len())
+                            .saturating_mul(2)
+                            .saturating_add(IANA_LINK_RELATIONS_REGISTRY.len()),
+                        max_total_text_bytes,
+                    )?;
                     links.entry(rel).or_default().push(url);
                 }
             }
@@ -516,6 +525,14 @@ fn extract_feed_links(
                 let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, fallback_base));
                 if !url.is_empty() {
+                    debit_model_budget(
+                        budget_left,
+                        rel.len()
+                            .saturating_add(url.len())
+                            .saturating_mul(2)
+                            .saturating_add(IANA_LINK_RELATIONS_REGISTRY.len()),
+                        max_total_text_bytes,
+                    )?;
                     links.entry(rel).or_default().push(url);
                 }
             }
@@ -527,12 +544,19 @@ fn extract_feed_links(
         {
             let url = sanitizer.sanitize(&first.data, CONSTRUCT_IRI, node_base(first, fallback_base));
             if !url.is_empty() {
+                debit_model_budget(
+                    budget_left,
+                    url.len()
+                        .saturating_mul(2)
+                        .saturating_add(IANA_LINK_RELATIONS_REGISTRY.len()),
+                    max_total_text_bytes,
+                )?;
                 links.entry("alternate".to_owned()).or_default().push(url);
             }
         }
     }
 
-    normalize_link_map(links)
+    Ok(normalize_link_map(links))
 }
 
 fn extract_feed_title(feed: &Feed, sanitizer: &Sanitizer) -> Option<String> {
@@ -632,7 +656,7 @@ fn extract_atom_people(
         let link = person
             .child_tags(ns, uri_tag)
             .and_then(|v| v.first())
-            .map(|n| sanitizer.sanitize(&n.data, CONSTRUCT_IRI, node_base(n, base)));
+            .and_then(|n| non_empty(sanitizer.sanitize(&n.data, CONSTRUCT_IRI, node_base(n, base))));
         let email = person
             .child_tags(ns, "email")
             .and_then(|v| v.first())
@@ -813,22 +837,26 @@ fn extract_feed_image(feed: &Feed, sanitizer: &Sanitizer) -> FeedImage {
     let url = if let Some(tags) = feed.channel_tags(NAMESPACE_ITUNES, "image") {
         tags[0]
             .attr("href")
-            .map(|h| sanitizer.sanitize(h, CONSTRUCT_IRI, ""))
+            .and_then(|h| non_empty(sanitizer.sanitize(h, CONSTRUCT_IRI, "")))
     } else if let Some(tags) = feed.channel_tags(NAMESPACE_ATOM_10, "logo") {
-        Some(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
+        non_empty(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
     } else if let Some(tags) = feed.channel_tags(NAMESPACE_ATOM_10, "icon") {
-        Some(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
+        non_empty(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
     } else {
         [NAMESPACE_RSS_10, NAMESPACE_RSS_090, NAMESPACE_RSS_20]
             .into_iter()
             .find_map(|ns| feed.image_tags(ns, "url"))
-            .map(|tags| sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
+            .and_then(|tags| {
+                non_empty(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
+            })
     };
 
     let link = [NAMESPACE_RSS_10, NAMESPACE_RSS_090, NAMESPACE_RSS_20]
         .into_iter()
         .find_map(|ns| feed.image_tags(ns, "link"))
-        .map(|tags| sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)));
+        .and_then(|tags| {
+            non_empty(sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)))
+        });
 
     let has_rss20_img_url = feed.image_tags(NAMESPACE_RSS_20, "url").is_some();
     let is_syndication = (feed.feed_type & TYPE_RSS_SYNDICATION) != 0;
@@ -983,7 +1011,7 @@ impl ParentMediaDefaults {
         if let Some(tags) = feed.channel_tags(NAMESPACE_MEDIARSS, "player")
             && let Some(url) = tags[0].attr("url")
         {
-            d.player = Some(sanitizer.sanitize(url, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)));
+            d.player = non_empty(sanitizer.sanitize(url, CONSTRUCT_IRI, node_base(&tags[0], &feed.base)));
         }
         if let Some(tags) = feed.channel_tags(NAMESPACE_MEDIARSS, "rating") {
             d.ratings = unique_vec(extract_mrss_ratings(tags, sanitizer));
@@ -999,8 +1027,9 @@ impl ParentMediaDefaults {
             d.thumbnails = tags
                 .iter()
                 .filter_map(|t| {
-                    t.attr("url")
-                        .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(t, &feed.base)))
+                    t.attr("url").and_then(|u| {
+                        non_empty(sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(t, &feed.base)))
+                    })
                 })
                 .collect();
         }
@@ -1017,9 +1046,10 @@ fn extract_item(
     channel_media: &ParentMediaDefaults,
     sanitizer: &Sanitizer,
     limits: &ParseLimits,
-) -> Item {
+    budget_left: &mut usize,
+) -> Result<Item, FeedError> {
     let links = extract_item_links(node, &feed.base, sanitizer);
-    let enclosures = extract_item_enclosures(node, feed, channel_media, sanitizer, limits);
+    let enclosures = extract_item_enclosures(node, feed, channel_media, sanitizer, limits, budget_left)?;
 
     // Item::get_base() uses xml_base_explicit, else item permalink (first alternate link or first enclosure link), else feed base
     let permalink = links
@@ -1040,8 +1070,18 @@ fn extract_item(
         if let Some(ref src) = source
             && !src.authors.is_empty()
         {
+            debit_model_budget(
+                budget_left,
+                estimate_authors_bytes(&src.authors),
+                limits.max_total_text_bytes,
+            )?;
             authors = src.authors.clone();
         } else if !feed.authors.is_empty() {
+            debit_model_budget(
+                budget_left,
+                estimate_authors_bytes(&feed.authors),
+                limits.max_total_text_bytes,
+            )?;
             authors = feed.authors.clone();
         }
     }
@@ -1080,7 +1120,7 @@ fn extract_item(
     md5_input.push_str(effective_content);
     let id_hash = md5_hex(md5_input.as_bytes());
 
-    Item {
+    let item = Item {
         explicit_id,
         id_hash,
         title,
@@ -1102,7 +1142,14 @@ fn extract_item(
         source,
         base: item_base,
         raw_node: node.clone(),
-    }
+    };
+    // Charge non-enclosure item bytes (enclosures were already charged pre-clone).
+    debit_model_budget(
+        budget_left,
+        estimate_item_non_enclosure_bytes(&item),
+        limits.max_total_text_bytes,
+    )?;
+    Ok(item)
 }
 
 fn md5_hex(bytes: &[u8]) -> String {
@@ -1578,7 +1625,9 @@ fn extract_item_source(node: &XmlNode, item_base: &str, sanitizer: &Sanitizer) -
     let image_url = src_node
         .child_tags(NAMESPACE_ATOM_10, "logo")
         .or_else(|| src_node.child_tags(NAMESPACE_ATOM_10, "icon"))
-        .map(|t| sanitizer.sanitize(&t[0].data, CONSTRUCT_IRI, node_base(&t[0], effective_base)));
+        .and_then(|t| {
+            non_empty(sanitizer.sanitize(&t[0].data, CONSTRUCT_IRI, node_base(&t[0], effective_base)))
+        });
 
     Some(Source {
         title,
@@ -1602,7 +1651,8 @@ fn extract_item_enclosures(
     channel_media: &ParentMediaDefaults,
     sanitizer: &Sanitizer,
     limits: &ParseLimits,
-) -> Vec<Enclosure> {
+    budget_left: &mut usize,
+) -> Result<Vec<Enclosure>, FeedError> {
     let feed_base = &feed.base;
 
     // Build item+channel parent defaults (priority: item -> channel)
@@ -1654,7 +1704,7 @@ fn extract_item_enclosures(
         .child_tags(NAMESPACE_MEDIARSS, "player")
         .and_then(|t| {
             t[0].attr("url")
-                .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(&t[0], feed_base)))
+                .and_then(|u| non_empty(sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(&t[0], feed_base))))
         })
         .or_else(|| channel_media.player.clone());
 
@@ -1686,8 +1736,9 @@ fn extract_item_enclosures(
         .map(|t| {
             t.iter()
                 .filter_map(|th| {
-                    th.attr("url")
-                        .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(th, feed_base)))
+                    th.attr("url").and_then(|u| {
+                        non_empty(sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(th, feed_base)))
+                    })
                 })
                 .collect::<Vec<_>>()
         })
@@ -1713,6 +1764,7 @@ fn extract_item_enclosures(
         thumbnails: thumbnails_parent,
         title: title_parent,
     };
+    let parent_bundle_bytes = estimate_bundle_bytes(&parent_bundle);
 
     let mut enclosures: Vec<Enclosure> = Vec::new();
 
@@ -1724,9 +1776,12 @@ fn extract_item_enclosures(
                     if enclosures.len() >= limits.max_enclosures_per_item {
                         break;
                     }
+                    debit_model_budget(budget_left, parent_bundle_bytes, limits.max_total_text_bytes)?;
                     if let Some(enc) =
                         build_mrss_enclosure(content, Some(group), &parent_bundle, feed_base, sanitizer)
                     {
+                        let extra = estimate_enclosure_bytes(&enc).saturating_sub(parent_bundle_bytes);
+                        debit_model_budget(budget_left, extra, limits.max_total_text_bytes)?;
                         enclosures.push(enc);
                     }
                 }
@@ -1740,7 +1795,10 @@ fn extract_item_enclosures(
             if enclosures.len() >= limits.max_enclosures_per_item {
                 break;
             }
+            debit_model_budget(budget_left, parent_bundle_bytes, limits.max_total_text_bytes)?;
             if let Some(enc) = build_mrss_enclosure(content, None, &parent_bundle, feed_base, sanitizer) {
+                let extra = estimate_enclosure_bytes(&enc).saturating_sub(parent_bundle_bytes);
+                debit_model_budget(budget_left, extra, limits.max_total_text_bytes)?;
                 enclosures.push(enc);
             }
         }
@@ -1756,6 +1814,14 @@ fn extract_item_enclosures(
                 && link.attr("rel") == Some("enclosure")
             {
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(link, feed_base));
+                if url.is_empty() {
+                    continue;
+                }
+                debit_model_budget(
+                    budget_left,
+                    parent_bundle_bytes.saturating_add(url.len()),
+                    limits.max_total_text_bytes,
+                )?;
                 let title = link
                     .attr("title")
                     .map(|t| sanitizer.sanitize(t, CONSTRUCT_TEXT, ""))
@@ -1783,6 +1849,14 @@ fn extract_item_enclosures(
                 && link.attr("rel") == Some("enclosure")
             {
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(link, feed_base));
+                if url.is_empty() {
+                    continue;
+                }
+                debit_model_budget(
+                    budget_left,
+                    parent_bundle_bytes.saturating_add(url.len()),
+                    limits.max_total_text_bytes,
+                )?;
                 enclosures.push(Enclosure {
                     link: Some(url),
                     media_type: link
@@ -1803,7 +1877,15 @@ fn extract_item_enclosures(
             }
             if let Some(raw_url) = enc.attr("url") {
                 let abs = sanitizer.sanitize(raw_url, CONSTRUCT_IRI, node_base(enc, feed_base));
+                if abs.is_empty() {
+                    continue;
+                }
                 let url = sanitizer.https_url(&abs);
+                debit_model_budget(
+                    budget_left,
+                    parent_bundle_bytes.saturating_add(url.len()),
+                    limits.max_total_text_bytes,
+                )?;
                 enclosures.push(Enclosure {
                     link: Some(url),
                     media_type: enc
@@ -1818,6 +1900,7 @@ fn extract_item_enclosures(
 
     // 6. Synthetic parent-only enclosure when item has media metadata without an explicit media URL
     if enclosures.is_empty() && limits.max_enclosures_per_item > 0 && parent_bundle.has_any_metadata() {
+        debit_model_budget(budget_left, parent_bundle_bytes, limits.max_total_text_bytes)?;
         enclosures.push(enclosure_from_bundle(&parent_bundle));
     }
 
@@ -1828,7 +1911,7 @@ fn extract_item_enclosures(
             unique.push(enc);
         }
     }
-    unique
+    Ok(unique)
 }
 
 struct MediaBundle {
@@ -1891,7 +1974,7 @@ fn build_mrss_enclosure(
     sanitizer: &Sanitizer,
 ) -> Option<Enclosure> {
     let raw_url = content.attr("url")?;
-    let url = sanitizer.sanitize(raw_url, CONSTRUCT_IRI, node_base(content, feed_base));
+    let url = non_empty(sanitizer.sanitize(raw_url, CONSTRUCT_IRI, node_base(content, feed_base)))?;
 
     let duration = content
         .attr("duration")
@@ -1949,7 +2032,7 @@ fn build_mrss_enclosure(
         .or_else(|| group.and_then(|g| g.child_tags(NAMESPACE_MEDIARSS, "player")))
         .and_then(|t| {
             t[0].attr("url")
-                .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(&t[0], feed_base)))
+                .and_then(|u| non_empty(sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(&t[0], feed_base))))
         })
         .or_else(|| parent.player.clone());
 
@@ -1972,8 +2055,9 @@ fn build_mrss_enclosure(
             unique_vec(
                 t.iter()
                     .filter_map(|th| {
-                        th.attr("url")
-                            .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(th, feed_base)))
+                        th.attr("url").and_then(|u| {
+                            non_empty(sanitizer.sanitize(u, CONSTRUCT_IRI, node_base(th, feed_base)))
+                        })
                     })
                     .collect(),
             )
@@ -2283,7 +2367,65 @@ fn estimate_feed_header_bytes(feed: &Feed) -> usize {
         .saturating_add(estimate_categories_bytes(&feed.categories))
 }
 
-fn estimate_item_bytes(item: &Item) -> usize {
+fn debit_model_budget(budget_left: &mut usize, bytes: usize, limit: usize) -> Result<(), FeedError> {
+    if bytes > *budget_left {
+        return Err(FeedError::LimitExceeded {
+            limit: "max_total_text_bytes",
+            detail: format!("materialized feed size exceeds limit {limit}"),
+        });
+    }
+    *budget_left -= bytes;
+    Ok(())
+}
+
+fn estimate_bundle_bytes(b: &MediaBundle) -> usize {
+    let mut total = opt_str_len(&b.description)
+        .saturating_add(opt_str_len(&b.player))
+        .saturating_add(opt_str_len(&b.title))
+        .saturating_add(estimate_categories_bytes(&b.categories));
+    for h in &b.hashes {
+        total = total.saturating_add(h.len());
+    }
+    for k in &b.keywords {
+        total = total.saturating_add(k.len());
+    }
+    for t in &b.thumbnails {
+        total = total.saturating_add(t.len());
+    }
+    for c in &b.captions {
+        total = total
+            .saturating_add(opt_str_len(&c.kind))
+            .saturating_add(opt_str_len(&c.language))
+            .saturating_add(opt_str_len(&c.start_time))
+            .saturating_add(opt_str_len(&c.end_time))
+            .saturating_add(opt_str_len(&c.text));
+    }
+    if let Some(ref cp) = b.copyright {
+        total = total
+            .saturating_add(opt_str_len(&cp.url))
+            .saturating_add(opt_str_len(&cp.attribution));
+    }
+    for cr in &b.credits {
+        total = total
+            .saturating_add(opt_str_len(&cr.role))
+            .saturating_add(opt_str_len(&cr.scheme))
+            .saturating_add(opt_str_len(&cr.name));
+    }
+    for r in &b.ratings {
+        total = total
+            .saturating_add(opt_str_len(&r.scheme))
+            .saturating_add(opt_str_len(&r.value));
+    }
+    for r in &b.restrictions {
+        total = total
+            .saturating_add(opt_str_len(&r.relationship))
+            .saturating_add(opt_str_len(&r.kind))
+            .saturating_add(opt_str_len(&r.value));
+    }
+    total
+}
+
+fn estimate_item_non_enclosure_bytes(item: &Item) -> usize {
     let mut total = opt_str_len(&item.explicit_id)
         .saturating_add(item.id_hash.len())
         .saturating_add(opt_str_len(&item.title))
@@ -2294,12 +2436,8 @@ fn estimate_item_bytes(item: &Item) -> usize {
         .saturating_add(opt_str_len(&item.copyright))
         .saturating_add(item.base.len())
         .saturating_add(estimate_links_bytes(&item.links))
-        .saturating_add(estimate_authors_bytes(&item.authors))
         .saturating_add(estimate_authors_bytes(&item.contributors))
         .saturating_add(estimate_categories_bytes(&item.categories));
-    for enc in &item.enclosures {
-        total = total.saturating_add(estimate_enclosure_bytes(enc));
-    }
     if let Some(ref src) = item.source {
         total = total
             .saturating_add(opt_str_len(&src.title))

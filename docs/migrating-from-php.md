@@ -55,7 +55,7 @@ async fn read_feed() -> Result<(), FeedError> {
 | `SimplePie::merge_items($feeds, $start, $end, $limit)` | `Feed::merge_items(&feeds, start, end, limit)` |
 | `$sp->get_title()` / `get_description()` / `get_permalink()` | `feed.title()` / `feed.description()` / `feed.permalink()` |
 | `$sp->get_type()` / `get_encoding()` / `get_language()` | `feed.feed_type()` / `feed.encoding()` / `feed.language()` |
-| `$sp->get_image_url()` / `get_image_width()` / `get_image_height()` | `feed.image_url()` / `feed.image_width()` / `feed.image_height()` |
+| `$sp->get_image_url()` / `get_image_title()` / `get_image_link()` / `get_image_width()` / `get_image_height()` | `feed.image_url()` / `feed.image_title()` / `feed.image_link()` / `feed.image_width()` / `feed.image_height()` |
 | `$sp->get_feed_tags($ns, $tag)` / `get_channel_tags($ns, $tag)` | `feed.feed_tags(ns, tag)` / `feed.channel_tags(ns, tag)` |
 | `$sp->get_items($start, $end)` / `get_item_quantity($max)` | `feed.items_slice(start, end)` / `feed.item_quantity(max)` |
 | `$item->get_title()` / `get_description()` / `get_content()` | `item.title()` / `item.description()` / `item.content()` |

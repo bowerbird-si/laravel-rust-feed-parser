@@ -333,17 +333,30 @@ fn sanitizer_blocks_mxss_comments_foreign_namespaces_and_is_idempotent() {
         );
     }
 
-    // Even when strip_comments(false) is opted into, comment breakout sequences cannot close comments early.
+    // Even when strip_comments(false) is opted into, comment breakout sequences (including
+    // post-serialization patterns like `<!-- -</source>->`) cannot close comments early.
     let allow_comments = Sanitizer::new(
         SanitizerConfig::new().strip_comments(false),
         ParseLimits::default(),
     );
-    let comment_out = allow_comments.sanitize(
+    let breakout = allow_comments.sanitize(
         "<p>hi<!-- --!><img src=x onerror=alert(1)>--></p>",
         CONSTRUCT_HTML,
         "https://example.com/",
     );
-    assert!(!comment_out.to_ascii_lowercase().contains("onerror"));
+    assert!(!breakout.to_ascii_lowercase().contains("onerror"));
+
+    let intact_comment = allow_comments.sanitize(
+        "<p>hi<!-- -</source>-> <img src=x onerror=alert(1)> --></p>",
+        CONSTRUCT_HTML,
+        "https://example.com/",
+    );
+    assert_eq!(intact_comment.matches("<!--").count(), 1);
+    assert_eq!(intact_comment.matches("-->").count(), 1);
+    assert_eq!(
+        allow_comments.sanitize(&intact_comment, CONSTRUCT_HTML, "https://example.com/"),
+        intact_comment
+    );
 }
 
 #[test]
@@ -367,13 +380,19 @@ fn permalinks_and_http_link_headers_reject_executable_schemes() {
     );
 
     let rss = r#"<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>Links</title>
     <link>javascript:alert(1)</link>
+    <image>
+      <url>javascript:alert(9)</url>
+      <link>javascript:alert(10)</link>
+    </image>
     <item>
       <title>Post</title>
       <link>javascript:alert(2)</link>
+      <enclosure url="javascript:alert(4)" type="audio/mpeg" length="10"/>
+      <media:content url="javascript:alert(5)" type="video/mp4"/>
     </item>
   </channel>
 </rss>"#;
@@ -389,8 +408,14 @@ fn permalinks_and_http_link_headers_reject_executable_schemes() {
         .parse_with_metadata(rss.as_bytes(), meta)
         .unwrap();
     assert_eq!(feed.permalink(), None);
+    assert_eq!(feed.image_url(), None);
+    assert_eq!(feed.image_link(), None);
     assert_eq!(feed.link(0, "self"), Some("https://example.com/safe"));
     assert_eq!(feed.items()[0].permalink(), None);
+    assert!(
+        feed.items()[0].enclosures().is_empty(),
+        "rejected enclosure URLs must be omitted, not kept as Some(\"\")"
+    );
 }
 
 #[test]
@@ -521,17 +546,62 @@ fn ssrf_ipv6_special_purpose_prefixes_blocked_unconditionally() {
 
 #[test]
 fn parse_with_metadata_uses_http_content_type_charset_for_xml() {
-    // ISO-8859-1 bytes without encoding in XML declaration: "Caf\xe9"
-    let raw =
-        b"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Caf\xe9 News</title></channel></rss>";
+    // KOI8-R bytes for "Привет" (differs completely from ISO-8859-1 fallback):
+    let mut raw = b"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>".to_vec();
+    raw.extend_from_slice(&[0xF0, 0xD2, 0xC9, 0xD7, 0xC5, 0xD4]);
+    raw.extend_from_slice(b"</title></channel></rss>");
+
+    // 1. Without HTTP charset header, falls back to ISO-8859-1 (not Russian Cyrillic)
+    let without_header = FeedParser::new().parse_bytes(&raw).unwrap();
+    assert_ne!(without_header.title(), Some("Привет"));
+
+    // 2. With HTTP Content-Type charset=KOI8-R (including a quoted parameter containing a decoy `; charset=`),
+    // decodes accurately as KOI8-R
     let mut meta = laravel_rust_feed_parser_core::FeedMetadata::default();
     meta.headers.insert(
         "content-type".to_owned(),
-        "application/rss+xml; charset=ISO-8859-1".to_owned(),
+        "application/rss+xml; note=\"decoy; charset=ISO-8859-1\"; charset=\"KOI8-R\"".to_owned(),
     );
     let feed = FeedParser::new()
-        .parse_with_metadata(raw, meta)
-        .expect("parses using HTTP charset");
-    assert_eq!(feed.title(), Some("Caf\u{00e9} News"));
-    assert_eq!(feed.encoding(), "ISO-8859-1");
+        .parse_with_metadata(&raw, meta)
+        .expect("parses using HTTP KOI8-R charset");
+    assert_eq!(feed.title(), Some("Привет"));
+    assert_eq!(feed.encoding(), "KOI8-R");
+}
+
+#[test]
+fn single_item_enclosure_expansion_is_rejected_before_cloning_and_unicode_iri_normalizes() {
+    // Single item with large inherited media metadata + many enclosures exceeds small budget before cloning
+    let big_desc = "M".repeat(600);
+    let mut encs = String::new();
+    for i in 0..20 {
+        encs.push_str(&format!(
+            "<enclosure url=\"https://example.com/f{i}.mp3\" type=\"audio/mpeg\" length=\"1\"/>"
+        ));
+    }
+    let rss = format!(
+        r#"<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+        <channel><title>T</title><media:description>{big_desc}</media:description>
+        <item><title>Single</title>{encs}</item></channel></rss>"#
+    );
+    let mut limits = ParseLimits::default();
+    limits.max_total_text_bytes = 3_000;
+    let err = FeedParser::with_config(ParserConfig::new().limits(limits))
+        .parse_str(&rss)
+        .unwrap_err();
+    assert!(matches!(
+        err,
+        FeedError::LimitExceeded {
+            limit: "max_total_text_bytes",
+            ..
+        }
+    ));
+
+    // Unicode IRI host + path normalizes via RFC 3986 / WHATWG ASCII encoding
+    let resolved = laravel_rust_feed_parser_core::absolutize_url(
+        "caf\u{00e9}/post",
+        "https://b\u{00fc}cher.example/blog/",
+    )
+    .expect("valid unicode IRI");
+    assert_eq!(resolved, "https://xn--bcher-kva.example/blog/caf%C3%A9/post");
 }

@@ -54,7 +54,7 @@ This document describes the security boundaries, threats, and controls for `lara
   - HTML comments are stripped by default (`strip_comments = true`); when explicitly retained, comment bodies are stripped of `--`, leading `>`/`->`, and trailing `-` so browser reparsing cannot close comments early.
   - Every inline `on*` event-handler attribute is stripped (`strip_all_event_handlers = true`), and unhandled attributes (`srcset`, `imagesrcset`, `ping`, `data`, `background`, `formaction`, `xlink:href`, `style`, `id`) are excluded by the per-element allowlist.
   - URL attributes, `CONSTRUCT_IRI` XML links, and HTTP `Link` headers are validated against the safe scheme allowlist (`http`, `https`, `mailto`, `ftp`, `irc`, `news`, `nntp`, `feed`, `tel`) after stripping leading ASCII whitespace and control characters; rejected links are omitted.
-  - Every displayable construct terminates in either HTML escaping or HTML5 sanitisation. Unrecognised Atom construct types default to HTML-escaped text, binary Atom `<content>` payloads are omitted from HTML display getters, and invalid Base64 constructs fail closed.
+  - Every displayable construct terminates in either HTML escaping or HTML5 sanitisation. Unrecognised Atom construct types default to HTML-escaped text, binary Atom 1.0 `<content>` payloads are omitted from HTML display getters, unknown or binary Atom 0.3 constructs are HTML-escaped, and invalid Base64 constructs fail closed.
 
 ### T4. Server-Side Request Forgery (SSRF), DNS rebinding, redirect bypasses, and local-only discovery
 

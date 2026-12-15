@@ -81,13 +81,9 @@ impl FeedReader {
 
         match self.fetch_target(&requested_url, &target_url, &policy, now).await {
             Ok(feed) => Ok(feed),
-            Err(
-                err @ (FeedError::NotAFeed
-                | FeedError::InvalidXml(_)
-                | FeedError::FeedNotFound
-                | FeedError::Http(_)),
-            ) if used_cached_discovery => {
-                // Cached discovery target is stale or invalid; retry from the original page URL.
+            Err(err) if used_cached_discovery => {
+                // Cached discovery target failed (including timeout, limit, redirect, HTTP, or parse
+                // errors); retry once from the original page URL under the same fetch policy and limits.
                 tracing::debug!(
                     error = %err,
                     cached_target = %target_url,
@@ -317,18 +313,21 @@ impl FeedReader {
     }
 
     fn cache_scope_prefix(&self) -> String {
+        // Fingerprint the complete effective fetch, discovery, limits, and sanitisation policies
+        // so readers with any differing security or parsing option never share cached entries.
         let policy_spec = format!(
-            "v1|priv={}|http={}|ff={}|ord={}|lim={}|disc={}|max_items={}|ev={}|sch={}|cmt={}",
+            "v1|priv={}|http={}|redir={}|resp={}|ff={}|ord={}|lim={}|disc={}|max_chk={}|limits={:?}|sanitizer={:?}",
             self.config.block_private_ips,
             self.config.allow_http,
+            self.config.max_redirects,
+            self.config.max_response_bytes,
             self.config.force_feed,
             self.config.order_by_date,
             self.config.item_limit,
             self.config.autodiscovery_level,
-            self.config.limits.max_items,
-            self.config.sanitizer.strip_all_event_handlers,
-            self.config.sanitizer.block_dangerous_url_schemes,
-            self.config.sanitizer.strip_comments,
+            self.config.max_checked_feeds,
+            self.config.limits,
+            self.config.sanitizer,
         );
         let fp = cache_key("p", &policy_spec);
         let short_fp = fp.get(2..18).unwrap_or(&fp);
