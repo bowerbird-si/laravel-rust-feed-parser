@@ -19,10 +19,36 @@ laravel-rust-feed-parser = { git = "https://github.com/bowerbird-si/laravel-rust
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+use laravel_rust_feed_parser::FeedParser;
 
-fn main() {
-    println!("laravel-rust-feed-parser {}", laravel_rust_feed_parser::version());
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Example News</title>
+    <link>https://example.com/</link>
+    <description>Synthetic feed example</description>
+    <item>
+      <title>First Post</title>
+      <link>https://example.com/posts/first</link>
+      <pubDate>Tue, 15 Dec 2026 10:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Hello from <a href="/about">Example</a><script>alert(1)</script></p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>"#;
+
+    let feed = FeedParser::new().parse_str(xml)?;
+    println!("Feed: {}", feed.title().unwrap_or("(untitled)"));
+    for item in feed.items() {
+        println!(
+            "- {} ({}) -> {}",
+            item.title().unwrap_or("(untitled)"),
+            item.gmdate("Y-m-d").unwrap_or_default(),
+            item.content().unwrap_or_default()
+        );
+    }
+
+    Ok(())
 }
 ```
 
@@ -45,7 +71,12 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- **Output encoding (`encoding.output_encoding`):** Rust strings are UTF-8. Input feeds in UTF-16, UTF-32, ISO-8859-1, Windows-1252, and other declared charsets are decoded to UTF-8 automatically; there is no `set_output_encoding()` setter.
+- **Legacy media embeds (`enclosure.legacy_embed`):** SimplePie's legacy Flash, QuickTime, and `<object>` embed helpers (`embed()`, `native_embed()`, `get_handler()`) are omitted. Use structured `Enclosure` fields (`link`, `media_type`, `duration`, `width`, `height`, `thumbnails`, `captions`, `player`) to render native HTML5 media elements.
+- **Legacy cache drivers (`cache.legacy_drivers`):** SimplePie's bundled MySQL, Memcached, Redis, and filesystem cache drivers are replaced by Laravel's cache store integration (`FEED_PARSER_CACHE_STORE`) in `laravel-rust-feed-parser` and the `FeedCache` trait + `MemoryFeedCache` in `laravel-rust-feed-parser-core`.
+- **Legacy PHP APIs (`misc.legacy_php_apis`):** PHP-specific helpers (`SimplePie\Registry`, `Misc::output_javascript()`, `gzdecode` polyfills, `get_curl_options()`, mutable error strings) are replaced by Rust traits, `FeedParserConfig`, and typed `Result<Feed, FeedError>`.
+
+See [Migrating from PHP](docs/migrating-from-php.md) for the full API mapping table.
 
 ## Installation and configuration
 
@@ -61,7 +92,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-feed-parser/blob/ma
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-17 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+20 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

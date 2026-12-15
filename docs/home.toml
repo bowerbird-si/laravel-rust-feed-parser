@@ -1,0 +1,101 @@
+# The package's home page on oss.bowerbird.si (the docs site reads it at a pinned commit). The docs overview is
+# docs/index.md. Keep the claims in step with the README; every example here is checked against it.
+
+tagline = "Fault-tolerant RSS and Atom feed parser for Rust and Laravel for Rust."
+lead = "Rust port of simplepie/simplepie 1.9.0, verified against 94 PHP-generated fixtures. Parse RSS 0.9x/1.0/2.0 and Atom 0.3/1.0 feeds with Dublin Core, iTunes, Media RSS, GeoRSS, HTML sanitisation, autodiscovery, SSRF-safe fetching, and Laravel cache integration."
+install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-feed-parser laravel-rust-feed-parser"
+
+[[feature]]
+title = "RSS and Atom with common namespaces"
+text = "Parses RSS 0.9x, 1.0, and 2.0 alongside Atom 0.3 and 1.0, extracting Dublin Core, iTunes podcasts, Media RSS, GeoRSS, and `content:encoded` into typed `Feed` and `Item` structs."
+
+[[feature]]
+title = "Dates, encodings, and IRI normalisation"
+text = "Detects UTF-8, UTF-16, UTF-32, and legacy XML declarations, parses W3C-DTF, RFC 2822, RFC 850, and multilingual dates to UTC, and resolves relative links via `xml:base`."
+
+[[feature]]
+title = "SimplePie HTML sanitisation"
+text = "Cleans untrusted item markup with SimplePie tag and attribute rules, strips inline `on*` event handlers, blocks unsafe URL schemes, and rewrites relative URLs."
+
+[[feature]]
+title = "Feed autodiscovery from HTML"
+text = "Locates RSS and Atom feeds from HTML `<link>` tags, `<base href>`, local and remote anchors, and feed URL extensions while respecting `LOCATOR_*` bitmasks."
+
+[[feature]]
+title = "SSRF-safe HTTP fetching and caching"
+text = "Fetches remote feeds through Laravel's HTTP client with DNS-level private IP blocking, validated redirects, streaming size caps, conditional 304 revalidation, and framework cache stores."
+
+[[feature]]
+title = "Framework-free core crate"
+text = "Depend on `laravel-rust-feed-parser-core` (`#![forbid(unsafe_code)]`) to parse, sanitise, and discover feeds in any Rust binary or worker without a web framework."
+
+[[example]]
+title = "Parse an RSS feed and read sanitised item HTML"
+text = "Parse XML directly with `FeedParser` and inspect titles, UTC dates, and cleaned HTML content."
+lang = "rust"
+code = """
+use laravel_rust_feed_parser::FeedParser;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Example News</title>
+    <link>https://example.com/</link>
+    <item>
+      <title>First Post</title>
+      <link>https://example.com/posts/first</link>
+      <pubDate>Tue, 15 Dec 2026 10:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Hello from <a href="/about">Example</a><script>alert(1)</script></p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>"#;
+
+    let feed = FeedParser::new().parse_str(xml)?;
+    assert_eq!(feed.title(), Some("Example News"));
+    let item = &feed.items()[0];
+    assert_eq!(item.gmdate("Y-m-d").as_deref(), Some("2026-12-15"));
+    assert_eq!(
+        item.content(),
+        Some(r#"<p>Hello from <a href="https://example.com/about">Example</a></p>"#)
+    );
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Register FeedReader in Laravel for Rust"
+text = "Add `FeedParserServiceProvider` to load `FEED_PARSER_*` configuration and inject `FeedReader` for SSRF-safe fetching, autodiscovery, and caching."
+lang = "rust"
+code = """
+use std::time::Duration;
+use laravel::Application;
+use laravel_rust_feed_parser::{FeedParserConfig, FeedParserServiceProvider};
+
+let app = Application::configure()
+    .with_providers(|providers| {
+        providers.add(FeedParserServiceProvider::new());
+    })
+    .with_config(|config, _env| {
+        config.section_mut::<FeedParserConfig>().timeout = Duration::from_secs(15).into();
+    });
+"""
+
+[[example]]
+title = "Fetch a remote feed with autodiscovery and caching"
+text = "Pass a website or feed URL to `FeedReader::fetch` to autodiscover, cache, and parse items."
+lang = "rust"
+code = """
+use laravel_rust_feed_parser::{FeedError, FeedParserConfig, FeedReader};
+
+async fn load_latest(url: &str) -> Result<Vec<String>, FeedError> {
+    let reader = FeedReader::new(FeedParserConfig::default())
+        .map_err(|e| FeedError::Http(e.to_string()))?;
+    let feed = reader.fetch(url).await?;
+    Ok(feed
+        .items()
+        .iter()
+        .filter_map(|item| item.title().map(ToOwned::to_owned))
+        .collect())
+}
+"""
