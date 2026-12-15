@@ -241,7 +241,7 @@ pub(crate) fn parse_html(input: &str, limits: &ParseLimits) -> Vec<HtmlNode> {
                     while let Some(rel) = input[search_pos..].find('<') {
                         let abs = search_pos + rel;
                         if abs + close_pat.len() <= len
-                            && input[abs..abs + close_pat.len()].eq_ignore_ascii_case(&close_pat)
+                            && bytes[abs..abs + close_pat.len()].eq_ignore_ascii_case(close_pat.as_bytes())
                         {
                             let after = abs + close_pat.len();
                             if after < len && (bytes[after] == b'>' || bytes[after].is_ascii_whitespace()) {

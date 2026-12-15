@@ -26,36 +26,31 @@ pub fn parse_date(input: &str) -> Option<i64> {
 /// Remove nested RFC 2822 parenthesized comments (`SimplePie\Parse\Date::remove_rfc2822_comments()`).
 #[must_use]
 pub fn remove_rfc2822_comments(input: &str) -> String {
-    let bytes = input.as_bytes();
     let mut out = String::with_capacity(input.len());
-    let mut i = 0;
+    let mut chars = input.chars();
     let mut depth: usize = 0;
 
-    while i < bytes.len() {
-        let b = bytes[i];
-        if b == b'\\' && i + 1 < bytes.len() {
-            if depth == 0 {
-                out.push(bytes[i + 1] as char);
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            if let Some(escaped) = chars.next() {
+                if depth == 0 {
+                    out.push(escaped);
+                }
+            } else if depth == 0 {
+                out.push('\\');
             }
-            i += 2;
             continue;
         }
-        if b == b'(' {
+        if ch == '(' {
             depth += 1;
-            i += 1;
             continue;
         }
-        if b == b')' && depth > 0 {
+        if ch == ')' && depth > 0 {
             depth -= 1;
-            i += 1;
             continue;
         }
         if depth == 0 {
-            let ch = input[i..].chars().next().unwrap_or('\0');
             out.push(ch);
-            i += ch.len_utf8();
-        } else {
-            i += 1;
         }
     }
 

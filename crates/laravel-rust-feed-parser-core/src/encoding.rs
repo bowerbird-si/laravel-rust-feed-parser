@@ -32,6 +32,7 @@ pub fn detect_xml_encodings(data: &[u8]) -> Vec<String> {
         0x00, 0x00, b'l',
     ]) {
         if let Some(pos) = find_subslice(data, &[0x00, 0x00, 0x00, b'?', 0x00, 0x00, 0x00, b'>'])
+            && pos >= 20
             && let Ok(decl) = decode_utf32(&data[20..pos], true)
             && let Some(enc) = parse_xml_declaration_encoding(&decl)
         {
@@ -43,6 +44,7 @@ pub fn detect_xml_encodings(data: &[u8]) -> Vec<String> {
         0x00, 0x00, 0x00,
     ]) {
         if let Some(pos) = find_subslice(data, &[b'?', 0x00, 0x00, 0x00, b'>', 0x00, 0x00, 0x00])
+            && pos >= 20
             && let Ok(decl) = decode_utf32(&data[20..pos], false)
             && let Some(enc) = parse_xml_declaration_encoding(&decl)
         {
@@ -236,7 +238,7 @@ pub(crate) fn parse_xml_declaration_encoding(decl_body: &str) -> Option<String> 
         while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b'-') {
             i += 1;
         }
-        let key = &decl_body[key_start..i];
+        let key = &bytes[key_start..i];
         while i < bytes.len() && bytes[i].is_ascii_whitespace() {
             i += 1;
         }
@@ -263,9 +265,12 @@ pub(crate) fn parse_xml_declaration_encoding(decl_body: &str) -> Option<String> 
         if i >= bytes.len() {
             break;
         }
-        let val = &decl_body[val_start..i];
+        let val = std::str::from_utf8(&bytes[val_start..i]).ok();
         i += 1;
-        if key == "encoding" && !val.is_empty() {
+        if key == b"encoding"
+            && let Some(val) = val
+            && !val.is_empty()
+        {
             return Some(val.to_owned());
         }
     }

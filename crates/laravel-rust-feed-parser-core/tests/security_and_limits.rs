@@ -171,3 +171,38 @@ fn memory_feed_cache_round_trips_and_deletes() {
     cache.delete(&key).unwrap();
     assert_eq!(cache.get(&key).unwrap(), None);
 }
+
+#[test]
+fn fuzz_regression_inputs_do_not_panic() {
+    let parser = FeedParser::new();
+
+    // Non-ASCII bytes inside a malformed XML declaration must not slice mid-character.
+    let xml_decl_crash = b"<?xml\"0ia/teDF xmlns:rRDF<ee*><\xef\xbb\xbff/chanem></rdf:RDF>D?>w";
+    let _ = parser.parse_bytes(xml_decl_crash);
+
+    // Escaped multi-byte UTF-8 character in RFC 2822 date input must not slice mid-character.
+    assert_eq!(
+        laravel_rust_feed_parser_core::parse_date("Tu0\\\u{03c4}0:30\\03 30\\03 0"),
+        None
+    );
+
+    // Multi-byte UTF-8 right after '<' inside <script> rawtext must not slice mid-character.
+    let san = Sanitizer::default();
+    let cleaned = san.sanitize("<script><\u{1f680}</script><p>ok</p>", CONSTRUCT_HTML, "");
+    assert_eq!(cleaned, "<p>ok</p>");
+
+    // Deeply colon-delimited iTunes duration must saturate instead of overflowing.
+    let duration_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Podcast</title>
+    <item>
+      <title>Long</title>
+      <enclosure url="https://example.com/a.mp3" type="audio/mpeg" length="12"/>
+      <itunes:duration>1:1:1:1:1:1:1:1:1:1:1:1:1:1</itunes:duration>
+    </item>
+  </channel>
+</rss>"#;
+    let feed = parser.parse_str(duration_xml).unwrap();
+    assert_eq!(feed.items.len(), 1);
+}

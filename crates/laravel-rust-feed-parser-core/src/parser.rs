@@ -885,8 +885,8 @@ fn parse_itunes_duration(raw: &str) -> i64 {
     let mut total: i64 = 0;
     let mut mult: i64 = 1;
     for part in parts.iter().rev() {
-        total += parse_php_i64(part) * mult;
-        mult *= 60;
+        total = total.saturating_add(parse_php_i64(part).saturating_mul(mult));
+        mult = mult.saturating_mul(60);
     }
     total
 }
