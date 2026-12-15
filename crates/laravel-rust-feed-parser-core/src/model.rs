@@ -842,10 +842,46 @@ impl Feed {
         &self.base
     }
 
+    /// Return the detected input encoding name (`SimplePie::get_encoding()`).
+    #[must_use]
+    pub fn encoding(&self) -> &str {
+        &self.detected_encoding
+    }
+
     /// Return the feed logo/image metadata (`SimplePie::get_image_*()`).
     #[must_use]
     pub fn image(&self) -> &FeedImage {
         &self.image
+    }
+
+    /// Return the feed image URL (`SimplePie::get_image_url()`).
+    #[must_use]
+    pub fn image_url(&self) -> Option<&str> {
+        self.image.url.as_deref()
+    }
+
+    /// Return the feed image title (`SimplePie::get_image_title()`).
+    #[must_use]
+    pub fn image_title(&self) -> Option<&str> {
+        self.image.title.as_deref()
+    }
+
+    /// Return the feed image link (`SimplePie::get_image_link()`).
+    #[must_use]
+    pub fn image_link(&self) -> Option<&str> {
+        self.image.link.as_deref()
+    }
+
+    /// Return the feed image width (`SimplePie::get_image_width()`).
+    #[must_use]
+    pub fn image_width(&self) -> Option<i32> {
+        self.image.width
+    }
+
+    /// Return the feed image height (`SimplePie::get_image_height()`).
+    #[must_use]
+    pub fn image_height(&self) -> Option<i32> {
+        self.image.height
     }
 
     /// Return the number of items, optionally capped at `max` (`SimplePie::get_item_quantity()`).

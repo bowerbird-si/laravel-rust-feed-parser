@@ -96,6 +96,17 @@ pub fn decode_to_utf8(
     input_encoding: Option<&str>,
     limits: &ParseLimits,
 ) -> Result<(String, String), FeedError> {
+    decode_to_utf8_with_http_charset(raw, input_encoding, None, limits)
+}
+
+/// Decode raw feed bytes to a UTF-8 string, incorporating an optional HTTP `Content-Type`
+/// header charset for XML MIME types (matching `SimplePie::init()` RFC 3023 precedence).
+pub(crate) fn decode_to_utf8_with_http_charset(
+    raw: &[u8],
+    input_encoding: Option<&str>,
+    content_type: Option<&str>,
+    limits: &ParseLimits,
+) -> Result<(String, String), FeedError> {
     if raw.len() > limits.max_document_bytes {
         return Err(FeedError::LimitExceeded {
             limit: "max_document_bytes",
@@ -108,13 +119,33 @@ pub fn decode_to_utf8(
     }
 
     let mut candidates = Vec::new();
-    if let Some(override_enc) = input_encoding {
-        let trimmed = override_enc.trim();
-        if !trimmed.is_empty() {
+    let mut push_unique = |enc: String| {
+        let trimmed = enc.trim();
+        if !trimmed.is_empty()
+            && !candidates
+                .iter()
+                .any(|c: &String| c.eq_ignore_ascii_case(trimmed))
+        {
             candidates.push(trimmed.to_owned());
         }
+    };
+
+    if let Some(override_enc) = input_encoding {
+        push_unique(override_enc.to_owned());
     }
-    candidates.extend(detect_xml_encodings(raw));
+
+    if let Some(ct) = content_type
+        && let Some(http_charset) = extract_xml_http_charset(ct)
+    {
+        push_unique(http_charset);
+    }
+
+    for enc in detect_xml_encodings(raw) {
+        push_unique(enc);
+    }
+
+    push_unique("UTF-8".to_owned());
+    push_unique("ISO-8859-1".to_owned());
 
     for enc_name in &candidates {
         if let Ok(decoded) = transcode_bytes(raw, enc_name) {
@@ -137,6 +168,35 @@ pub fn decode_to_utf8(
         "could not decode input using candidates: {}",
         candidates.join(", ")
     )))
+}
+
+fn extract_xml_http_charset(content_type: &str) -> Option<String> {
+    let mime = crate::discovery::parse_mime(content_type);
+    let is_xml_mime = matches!(
+        mime.as_str(),
+        "application/xml"
+            | "application/xml-dtd"
+            | "application/xml-external-parsed-entity"
+            | "text/xml"
+            | "text/xml-external-parsed-entity"
+    ) || ((mime.starts_with("application/") || mime.starts_with("text/"))
+        && mime.ends_with("+xml"));
+
+    if !is_xml_mime {
+        return None;
+    }
+
+    for param in content_type.split(';').skip(1) {
+        if let Some((k, v)) = param.split_once('=')
+            && k.trim().eq_ignore_ascii_case("charset")
+        {
+            let cleaned = v.trim().trim_matches(|c| c == '"' || c == '\'');
+            if !cleaned.is_empty() {
+                return Some(cleaned.to_ascii_uppercase());
+            }
+        }
+    }
+    None
 }
 
 fn transcode_bytes(raw: &[u8], label: &str) -> Result<String, FeedError> {

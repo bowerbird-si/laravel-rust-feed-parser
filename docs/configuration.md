@@ -75,14 +75,14 @@ When a feed exceeds an XML bound, `FeedParser::parse_bytes` returns `Err(FeedErr
 `SanitizerConfig` follows SimplePie's HTML sanitisation options while enforcing safe defaults for inline event handlers and URL schemes:
 
 - `remove_div` (`true`): strips a wrapping `<div>...</div>` from HTML constructs.
-- `strip_htmltags`: removes active and document-level tags (`script`, `style`, `iframe`, `object`, `embed`, `form`, `input`, `frame`, `frameset`, `base`, `meta`, `noscript`, `body`, `html`, `doctype`, `param`, `blink`, `font`, `marquee`).
-- `encode_instead_of_strip` (`false`): HTML-escapes stripped tags instead of dropping them.
-- `strip_attributes`: removes `style`, `id`, `bgsound`, `expr`, `lowsrc`, `dynsrc`, and listed `on*` attributes.
+- `strip_htmltags`: removes active, foreign, and document-level tags (`script`, `style`, `svg`, `math`, `template`, `link`, `iframe`, `object`, `embed`, `form`, `input`, `frame`, `frameset`, `base`, `meta`, `noscript`, `body`, `html`, `doctype`, `param`, `blink`, `font`, `marquee`). Combined with an HTML5 element and per-element attribute allowlist backed by `html5ever`.
+- `encode_instead_of_strip` (`false`): HTML-escapes stripped non-active tags instead of dropping them.
+- `strip_attributes`: removes `style`, `id`, `bgsound`, `expr`, `lowsrc`, `dynsrc`, and listed `on*` attributes (in addition to the per-element attribute allowlist, which drops unhandled attributes such as `srcset`, `ping`, `data`, `background`, `formaction`, and `xlink:href`).
 - `strip_all_event_handlers` (`true`): removes every HTML attribute starting with `on` followed by an ASCII letter.
-- `block_dangerous_url_schemes` (`true`): removes URL attributes whose scheme is not in `http`, `https`, `mailto`, `ftp`, `irc`, `news`, `nntp`, `feed`, or `tel`.
+- `block_dangerous_url_schemes` (`true`): removes URL attributes and rejects `CONSTRUCT_IRI` / HTTP `Link` header URLs whose scheme is not in `http`, `https`, `mailto`, `ftp`, `irc`, `news`, `nntp`, `feed`, or `tel`.
 - `rename_attributes`: renames listed attributes to `data-sanitized-<name>`.
 - `add_attributes`: adds `preload="none"` to `<audio>` and `<video>` and `sandbox="allow-scripts allow-same-origin"` to `<iframe>` when allowed.
-- `strip_comments` (`false`): strips HTML comments when set to `true`.
+- `strip_comments` (`true`): strips HTML comments by default; when set to `false`, comment bodies are sanitised against HTML5 comment breakout sequences (`--`, `-->`, `--!>`).
 - `https_domains`: upgrades matching `http://` domains and subdomains to `https://` in rewritten URLs.
 
 ## Autodiscovery bitmask

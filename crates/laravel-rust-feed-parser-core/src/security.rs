@@ -244,8 +244,10 @@ pub fn is_blocked_ipv4(ip: Ipv4Addr) -> bool {
         || a >= 240
 }
 
-/// Returns `true` if an IPv6 address is non-public, including IPv4-mapped,
-/// deprecated IPv4-compatible, NAT64, 6to4, and Teredo embedded non-public IPv4 addresses.
+/// Returns `true` if an IPv6 address is non-public or belongs to a special-purpose,
+/// tunnelled, or IPv4-embedding prefix (IPv4-mapped, IPv4-compatible, NAT64, 6to4, Teredo,
+/// ULA, link-local, site-local, discard-only, documentation, benchmarking, or IETF protocol
+/// assignments).
 #[must_use]
 pub fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
     if ip.is_loopback() || ip.is_unspecified() || ip.is_multicast() {
@@ -254,8 +256,8 @@ pub fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
     let segments = ip.segments();
 
     // IPv4-mapped (::ffff:0:0/96) and deprecated IPv4-compatible (::/96)
-    if let Some(v4) = ip.to_ipv4_mapped() {
-        return is_blocked_ipv4(v4);
+    if ip.to_ipv4_mapped().is_some() {
+        return true;
     }
     if segments[0] == 0
         && segments[1] == 0
@@ -264,35 +266,26 @@ pub fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
         && segments[4] == 0
         && segments[5] == 0
     {
-        let v4 = Ipv4Addr::from(((u32::from(segments[6])) << 16) | u32::from(segments[7]));
-        return is_blocked_ipv4(v4);
+        return true;
     }
 
-    // NAT64 well-known prefix 64:ff9b::/96 and local-use 64:ff9b:1::/48
-    if segments[0] == 0x0064 && segments[1] == 0xff9b {
-        if segments[2] == 0 && segments[3] == 0 && segments[4] == 0 && segments[5] == 0 {
-            let v4 = Ipv4Addr::from(((u32::from(segments[6])) << 16) | u32::from(segments[7]));
-            return is_blocked_ipv4(v4);
-        }
-        if segments[2] == 0x0001 {
-            return true;
-        }
+    // NAT64 well-known prefix (64:ff9b::/96) and local-use prefix (64:ff9b:1::/48)
+    if segments[0] == 0x0064
+        && segments[1] == 0xff9b
+        && ((segments[2] == 0 && segments[3] == 0 && segments[4] == 0 && segments[5] == 0)
+            || segments[2] == 0x0001)
+    {
+        return true;
     }
 
-    // 6to4 (2002::/16): embedded IPv4 in segments[1..=2]
+    // 6to4 (2002::/16)
     if segments[0] == 0x2002 {
-        let v4 = Ipv4Addr::from(((u32::from(segments[1])) << 16) | u32::from(segments[2]));
-        if is_blocked_ipv4(v4) {
-            return true;
-        }
+        return true;
     }
 
-    // Teredo (2001:0000::/32): obfuscated client IPv4 in !segments[6..=7]
-    if segments[0] == 0x2001 && segments[1] == 0x0000 {
-        let v4 = Ipv4Addr::from(!(((u32::from(segments[6])) << 16) | u32::from(segments[7])));
-        if is_blocked_ipv4(v4) {
-            return true;
-        }
+    // Teredo (2001:0000::/32) and IETF protocol assignments (2001::/23, covers 2001:2::/48 benchmarking)
+    if segments[0] == 0x2001 && (segments[1] & 0xfe00) == 0x0000 {
+        return true;
     }
 
     // Unique Local Address (fc00::/7)
@@ -311,12 +304,10 @@ pub fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
     if segments[0] == 0x0100 && segments[1] == 0 && segments[2] == 0 && segments[3] == 0 {
         return true;
     }
-    // Documentation prefix (2001:db8::/32)
-    if segments[0] == 0x2001 && segments[1] == 0x0db8 {
-        return true;
-    }
-    // Benchmarking (2001:2::/48)
-    if segments[0] == 0x2001 && segments[1] == 0x0002 && segments[2] == 0x0000 {
+    // Documentation prefixes (2001:db8::/32 and RFC 9637 3fff::/20)
+    if (segments[0] == 0x2001 && segments[1] == 0x0db8)
+        || (segments[0] == 0x3fff && (segments[1] & 0xf000) == 0x0000)
+    {
         return true;
     }
 

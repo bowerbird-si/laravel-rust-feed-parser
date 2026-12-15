@@ -67,6 +67,7 @@ impl FeedReader {
 
         let now = now_unix_secs();
         let mut target_url = requested_url.clone();
+        let mut used_cached_discovery = false;
 
         // 1. Check cached autodiscovery mapping if caching is enabled.
         if self.config.cache_enabled
@@ -75,13 +76,43 @@ impl FeedReader {
             && policy.validate_url(&cached_disc.feed_url).is_ok()
         {
             target_url = cached_disc.feed_url;
+            used_cached_discovery = target_url != requested_url;
         }
 
-        // 2. Check cached feed entry.
+        match self.fetch_target(&requested_url, &target_url, &policy, now).await {
+            Ok(feed) => Ok(feed),
+            Err(
+                err @ (FeedError::NotAFeed
+                | FeedError::InvalidXml(_)
+                | FeedError::FeedNotFound
+                | FeedError::Http(_)),
+            ) if used_cached_discovery => {
+                // Cached discovery target is stale or invalid; retry from the original page URL.
+                tracing::debug!(
+                    error = %err,
+                    cached_target = %target_url,
+                    "cached discovery target failed; retrying from requested URL"
+                );
+                self.fetch_target(&requested_url, &requested_url, &policy, now)
+                    .await
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    async fn fetch_target(
+        &self,
+        requested_url: &str,
+        target_url: &str,
+        policy: &laravel_rust_feed_parser_core::FetchPolicy,
+        now: u64,
+    ) -> Result<Feed, FeedError> {
+        // 2. Check cached feed entry (re-validating stored final destinations against policy).
         let mut stale_cached: Option<CachedFeed> = None;
         let mut conditional = ConditionalHeaders::default();
         if self.config.cache_enabled
-            && let Some(entry) = self.load_cached_feed(&target_url).await
+            && let Some(entry) = self.load_cached_feed(target_url).await
+            && cached_feed_matches_policy(&entry.feed, policy)
         {
             if entry.is_fresh(now) {
                 return Ok(entry.feed);
@@ -92,13 +123,13 @@ impl FeedReader {
         }
 
         // 3. Fetch remote URL (handling 304 Not Modified and force_cache_fallback).
-        let response = match self.fetcher.get(&target_url, &conditional).await {
+        let response = match self.fetcher.get(target_url, &conditional).await {
             Ok(FetchOutcome::NotModified) => {
                 if let Some(mut entry) = stale_cached {
                     let ttl = Duration::from(self.config.cache_duration);
                     entry.expires_at = now_unix_secs().saturating_add(ttl.as_secs());
                     entry.feed.status_code = 304;
-                    self.store_cached_feed(&target_url, &entry).await;
+                    self.store_cached_feed(target_url, &entry).await;
                     return Ok(entry.feed);
                 }
                 return Err(FeedError::Http(
@@ -112,7 +143,7 @@ impl FeedReader {
                 {
                     let ttl = Duration::from(self.config.cache_duration);
                     entry.expires_at = now_unix_secs().saturating_add(ttl.as_secs());
-                    self.store_cached_feed(&target_url, &entry).await;
+                    self.store_cached_feed(target_url, &entry).await;
                     return Ok(entry.feed);
                 }
                 return Err(err);
@@ -120,6 +151,7 @@ impl FeedReader {
         };
 
         // 4. Autodiscover if `!force_feed` and the fetched response is not already a feed.
+        let mut discovered_from_html = false;
         let (feed_response, discovered_urls) = if self.config.force_feed {
             (response, Vec::new())
         } else {
@@ -133,21 +165,12 @@ impl FeedReader {
                     return Err(FeedError::FeedNotFound);
                 }
                 let (discovered_resp, all_urls) = self.discover_feed_from_html(&response).await?;
-                if self.config.cache_enabled {
-                    let disc_ttl = Duration::from(self.config.autodiscovery_cache_duration);
-                    let disc_entry = CachedDiscovery::new(
-                        requested_url.clone(),
-                        discovered_resp.final_url.clone(),
-                        now_unix_secs(),
-                        disc_ttl,
-                    );
-                    self.store_cached_discovery(&requested_url, &disc_entry).await;
-                }
+                discovered_from_html = true;
                 (discovered_resp, all_urls)
             }
         };
 
-        // 5. Parse feed bytes with HTTP metadata.
+        // 5. Parse feed bytes with HTTP metadata BEFORE persisting any discovery or feed cache.
         let mut meta = FeedMetadata::default();
         meta.feed_url = Some(feed_response.final_url.clone());
         meta.permanent_url = Some(feed_response.permanent_url.clone());
@@ -157,8 +180,18 @@ impl FeedReader {
 
         let feed = self.parser.parse_with_metadata(&feed_response.body, meta)?;
 
-        // 6. Persist in Laravel cache store if enabled.
+        // 6. Persist autodiscovery mapping and parsed feed only after parsing succeeded.
         if self.config.cache_enabled {
+            if discovered_from_html {
+                let disc_ttl = Duration::from(self.config.autodiscovery_cache_duration);
+                let disc_entry = CachedDiscovery::new(
+                    requested_url.to_owned(),
+                    feed_response.final_url.clone(),
+                    now_unix_secs(),
+                    disc_ttl,
+                );
+                self.store_cached_discovery(requested_url, &disc_entry).await;
+            }
             let ttl = Duration::from(self.config.cache_duration);
             let entry = CachedFeed::new(
                 feed.clone(),
@@ -169,7 +202,7 @@ impl FeedReader {
             );
             self.store_cached_feed(&feed_response.final_url, &entry).await;
             if target_url != feed_response.final_url {
-                self.store_cached_feed(&target_url, &entry).await;
+                self.store_cached_feed(target_url, &entry).await;
             }
         }
 
@@ -272,8 +305,38 @@ impl FeedReader {
         Err(FeedError::FeedNotFound)
     }
 
+    /// Build a policy-scoped, schema-versioned cache key prefix so readers with different
+    /// SSRF, parsing, or sanitisation policies never share cached entries.
+    #[must_use]
+    pub fn feed_cache_key(&self, url: &str) -> String {
+        cache_key(&format!("{}:feed", self.cache_scope_prefix()), url)
+    }
+
+    fn discovery_cache_key(&self, url: &str) -> String {
+        cache_key(&format!("{}:discovery", self.cache_scope_prefix()), url)
+    }
+
+    fn cache_scope_prefix(&self) -> String {
+        let policy_spec = format!(
+            "v1|priv={}|http={}|ff={}|ord={}|lim={}|disc={}|max_items={}|ev={}|sch={}|cmt={}",
+            self.config.block_private_ips,
+            self.config.allow_http,
+            self.config.force_feed,
+            self.config.order_by_date,
+            self.config.item_limit,
+            self.config.autodiscovery_level,
+            self.config.limits.max_items,
+            self.config.sanitizer.strip_all_event_handlers,
+            self.config.sanitizer.block_dangerous_url_schemes,
+            self.config.sanitizer.strip_comments,
+        );
+        let fp = cache_key("p", &policy_spec);
+        let short_fp = fp.get(2..18).unwrap_or(&fp);
+        format!("{}:{short_fp}", self.config.cache_prefix)
+    }
+
     async fn load_cached_feed(&self, url: &str) -> Option<CachedFeed> {
-        let key = cache_key(&format!("{}:feed", self.config.cache_prefix), url);
+        let key = self.feed_cache_key(url);
         let res = match self.config.cache_store.as_deref() {
             Some(name) => match cache::store(name) {
                 Ok(repo) => repo.get::<CachedFeed>(&key).await,
@@ -291,7 +354,7 @@ impl FeedReader {
     }
 
     async fn store_cached_feed(&self, url: &str, entry: &CachedFeed) {
-        let key = cache_key(&format!("{}:feed", self.config.cache_prefix), url);
+        let key = self.feed_cache_key(url);
         // Retain cached entry for 2x cache_duration (at least 1 hour) when conditional headers or
         // force_cache_fallback are used so stale entries remain available for 304 / fallback.
         let base_ttl = Duration::from(self.config.cache_duration);
@@ -314,7 +377,7 @@ impl FeedReader {
     }
 
     async fn load_cached_discovery(&self, url: &str) -> Option<CachedDiscovery> {
-        let key = cache_key(&format!("{}:discovery", self.config.cache_prefix), url);
+        let key = self.discovery_cache_key(url);
         let res = match self.config.cache_store.as_deref() {
             Some(name) => match cache::store(name) {
                 Ok(repo) => repo.get::<CachedDiscovery>(&key).await,
@@ -332,7 +395,7 @@ impl FeedReader {
     }
 
     async fn store_cached_discovery(&self, url: &str, entry: &CachedDiscovery) {
-        let key = cache_key(&format!("{}:discovery", self.config.cache_prefix), url);
+        let key = self.discovery_cache_key(url);
         let ttl = Duration::from(self.config.autodiscovery_cache_duration);
         let res = match self.config.cache_store.as_deref() {
             Some(name) => match cache::store(name) {
@@ -345,4 +408,18 @@ impl FeedReader {
             tracing::debug!(error = %err, "feed discovery cache write failed");
         }
     }
+}
+
+fn cached_feed_matches_policy(feed: &Feed, policy: &laravel_rust_feed_parser_core::FetchPolicy) -> bool {
+    if let Some(ref feed_url) = feed.feed_url
+        && policy.validate_url(feed_url).is_err()
+    {
+        return false;
+    }
+    if let Some(ref permanent_url) = feed.permanent_url
+        && policy.validate_url(permanent_url).is_err()
+    {
+        return false;
+    }
+    true
 }

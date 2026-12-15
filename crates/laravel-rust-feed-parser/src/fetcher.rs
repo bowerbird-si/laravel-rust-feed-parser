@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use laravel::http::client::Client;
 use laravel::http::client::reqwest;
@@ -119,14 +119,21 @@ impl SafeHttpFetcher {
         initial_url: &str,
         conditional: &ConditionalHeaders,
     ) -> Result<FetchOutcome, FeedError> {
-        let start = Instant::now();
+        let total_deadline = tokio::time::Instant::now() + self.policy.total_timeout;
         let mut current = self.policy.validate_url(initial_url)?;
         let mut permanent_url = current.as_str().to_owned();
         let mut recorded_permanent = false;
 
         for hop in 0..=self.policy.max_redirects {
-            let remaining = self.remaining_budget(start)?;
-            let hop_timeout = remaining.min(self.policy.timeout);
+            let now = tokio::time::Instant::now();
+            if now >= total_deadline {
+                return Err(FeedError::Timeout(format!(
+                    "fetch exceeded total timeout of {:?}",
+                    self.policy.total_timeout
+                )));
+            }
+            let hop_deadline = (now + self.policy.timeout).min(total_deadline);
+            let hop_timeout = hop_deadline.saturating_duration_since(now);
 
             let mut req = self
                 .client
@@ -144,12 +151,12 @@ impl SafeHttpFetcher {
                 }
             }
 
-            let streamed = tokio::time::timeout(remaining, req.stream())
+            let streamed = tokio::time::timeout_at(hop_deadline, req.stream())
                 .await
                 .map_err(|_| {
                     FeedError::Timeout(format!(
-                        "fetch exceeded total timeout of {:?}",
-                        self.policy.total_timeout
+                        "fetch hop exceeded timeout of {:?} (total {:?})",
+                        self.policy.timeout, self.policy.total_timeout
                     ))
                 })?
                 .map_err(map_client_error)?;
@@ -221,12 +228,12 @@ impl SafeHttpFetcher {
 
             let mut body = Vec::new();
             let mut chunks = streamed.chunks();
-            while let Some(chunk_res) = tokio::time::timeout(self.remaining_budget(start)?, chunks.next())
+            while let Some(chunk_res) = tokio::time::timeout_at(hop_deadline, chunks.next())
                 .await
                 .map_err(|_| {
                     FeedError::Timeout(format!(
-                        "response body read exceeded total timeout of {:?}",
-                        self.policy.total_timeout
+                        "response body read exceeded hop timeout of {:?} (total {:?})",
+                        self.policy.timeout, self.policy.total_timeout
                     ))
                 })?
             {
@@ -252,17 +259,6 @@ impl SafeHttpFetcher {
         Err(FeedError::TooManyRedirects {
             max_redirects: self.policy.max_redirects,
         })
-    }
-
-    fn remaining_budget(&self, start: Instant) -> Result<Duration, FeedError> {
-        let elapsed = start.elapsed();
-        if elapsed >= self.policy.total_timeout {
-            return Err(FeedError::Timeout(format!(
-                "fetch exceeded total timeout of {:?}",
-                self.policy.total_timeout
-            )));
-        }
-        Ok(self.policy.total_timeout - elapsed)
     }
 }
 

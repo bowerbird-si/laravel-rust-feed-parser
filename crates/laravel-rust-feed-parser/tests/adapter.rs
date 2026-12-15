@@ -8,9 +8,9 @@ use std::time::Duration;
 use laravel::Application;
 use laravel::config::Env;
 use laravel::http::client::{self, Request};
-use laravel_rust_feed_parser::constants::{LOCATOR_LOCAL_EXTENSION, TYPE_RSS_20};
+use laravel_rust_feed_parser::constants::{LOCATOR_LOCAL_BODY, LOCATOR_LOCAL_EXTENSION, TYPE_RSS_20};
 use laravel_rust_feed_parser::{
-    CachedFeed, FeedError, FeedParserConfig, FeedParserServiceProvider, FeedReader, cache_key,
+    CachedFeed, FeedError, FeedParserConfig, FeedParserServiceProvider, FeedReader,
 };
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpListener;
@@ -120,7 +120,7 @@ async fn fetches_feed_with_headers_and_caches_with_conditional_304_and_fallback(
         assert_eq!(calls.load(Ordering::SeqCst), 1);
 
         // 3. Expire the cached entry so reader sends conditional GET -> 304 Not Modified
-        let key = cache_key("feed_parser:feed", url);
+        let key = reader.feed_cache_key(url);
         let mut entry: CachedFeed = laravel::cache::get(&key).await.unwrap().unwrap();
         entry.expires_at = 1;
         laravel::cache::put(&key, &entry, Duration::from_secs(3600))
@@ -376,4 +376,208 @@ async fn real_tcp_enforces_ssrf_block_and_streaming_response_size_limit() {
     .await;
 
     let _ = server.await;
+}
+
+#[tokio::test]
+async fn cache_isolates_policies_and_discovery_does_not_pin_invalid_feeds() {
+    let app = boot_app_with_config(|cfg| {
+        cfg.cache_enabled = true;
+    });
+
+    app.scope(async || {
+        // 1. Permissive reader (allow_http = true) caches http:// feed; strict reader (allow_http = false)
+        // sharing the same cache prefix must not receive the permissive reader's entry.
+        let _fake = client::fake()
+            .with(
+                "https://example.com/policy-alias.xml",
+                client::response()
+                    .status(302)
+                    .header("location", "http://example.com/plain.xml"),
+            )
+            .with(
+                "http://example.com/plain.xml",
+                client::response()
+                    .status(200)
+                    .header("content-type", "application/rss+xml")
+                    .body(SAMPLE_RSS),
+            );
+
+        let permissive = FeedReader::new(FeedParserConfig::default()).unwrap();
+        let feed = permissive
+            .fetch("https://example.com/policy-alias.xml")
+            .await
+            .expect("permissive reader succeeds");
+        assert_eq!(feed.title(), Some("Example Remote Feed"));
+
+        let mut strict_cfg = FeedParserConfig::default();
+        strict_cfg.allow_http = false;
+        let strict = FeedReader::new(strict_cfg).unwrap();
+        assert_ne!(
+            permissive.feed_cache_key("https://example.com/policy-alias.xml"),
+            strict.feed_cache_key("https://example.com/policy-alias.xml")
+        );
+        let err = strict
+            .fetch("https://example.com/policy-alias.xml")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, FeedError::BlockedUrl(_)), "got: {err:?}");
+
+        // 2. Discovery candidate with feed MIME type but broken XML must NOT be pinned in discovery cache.
+        let attempts = Arc::new(AtomicUsize::new(0));
+        let attempts_cb = Arc::clone(&attempts);
+        let broken_html =
+            r#"<html><head><link rel="alternate" type="application/rss+xml" href="/cand.xml"></head></html>"#;
+        let _fake2 = client::fake()
+            .with(
+                "https://example.com/repairable",
+                client::response()
+                    .status(200)
+                    .header("content-type", "text/html")
+                    .body(broken_html),
+            )
+            .with("https://example.com/cand.xml", move |_req: &Request| {
+                let n = attempts_cb.fetch_add(1, Ordering::SeqCst);
+                if n == 0 {
+                    client::response()
+                        .status(200)
+                        .header("content-type", "application/rss+xml")
+                        .body("<not-a-feed/>")
+                } else {
+                    client::response()
+                        .status(200)
+                        .header("content-type", "application/rss+xml")
+                        .body(SAMPLE_RSS)
+                }
+            });
+
+        let err = permissive
+            .fetch("https://example.com/repairable")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, FeedError::NotAFeed), "got: {err:?}");
+
+        let repaired = permissive
+            .fetch("https://example.com/repairable")
+            .await
+            .expect("second attempt succeeds after feed is fixed");
+        assert_eq!(repaired.title(), Some("Example Remote Feed"));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn autodiscovery_enforces_max_checked_feeds_and_local_authority_boundary() {
+    let app = boot_app_with_config(|cfg| {
+        cfg.cache_enabled = false;
+    });
+
+    app.scope(async || {
+        // 1. max_checked_feeds = 2 stops before probing the 3rd link
+        let probes = Arc::new(AtomicUsize::new(0));
+        let probes_cb = Arc::clone(&probes);
+        let many_links_html = r#"<html><head>
+          <link rel="alternate" type="application/rss+xml" href="/bad1.xml">
+          <link rel="alternate" type="application/rss+xml" href="/bad2.xml">
+          <link rel="alternate" type="application/rss+xml" href="/good3.xml">
+        </head></html>"#;
+
+        let _fake = client::fake()
+            .with(
+                "https://example.com/many",
+                client::response()
+                    .status(200)
+                    .header("content-type", "text/html")
+                    .body(many_links_html),
+            )
+            .with("https://example.com/bad*.xml", move |_req: &Request| {
+                probes_cb.fetch_add(1, Ordering::SeqCst);
+                client::response().status(404).body("missing")
+            })
+            .with(
+                "https://example.com/good3.xml",
+                client::response()
+                    .status(200)
+                    .header("content-type", "application/rss+xml")
+                    .body(SAMPLE_RSS),
+            );
+
+        let mut capped_cfg = FeedParserConfig::default();
+        capped_cfg.cache_enabled = false;
+        capped_cfg.max_checked_feeds = 2;
+        let capped_reader = FeedReader::new(capped_cfg).unwrap();
+        let err = capped_reader.fetch("https://example.com/many").await.unwrap_err();
+        assert!(matches!(err, FeedError::FeedNotFound), "got: {err:?}");
+        assert_eq!(probes.load(Ordering::SeqCst), 2);
+
+        // 2. Local-only discovery does NOT follow a relative anchor resolved via a cross-origin <base href>
+        let cross_base_html = r#"<html><head><base href="https://other.example.test/"></head>
+        <body><a href="feed.rss">Feed</a></body></html>"#;
+        let _fake2 = client::fake()
+            .with(
+                "https://example.com/cross-base",
+                client::response()
+                    .status(200)
+                    .header("content-type", "text/html")
+                    .body(cross_base_html),
+            )
+            .with(
+                "https://other.example.test/feed.rss",
+                client::response()
+                    .status(200)
+                    .header("content-type", "application/rss+xml")
+                    .body(SAMPLE_RSS),
+            );
+
+        let mut local_only = FeedParserConfig::default();
+        local_only.cache_enabled = false;
+        local_only.autodiscovery_level = LOCATOR_LOCAL_EXTENSION | LOCATOR_LOCAL_BODY;
+        let local_reader = FeedReader::new(local_only).unwrap();
+        let err = local_reader
+            .fetch("https://example.com/cross-base")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, FeedError::FeedNotFound), "got: {err:?}");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn real_tcp_enforces_absolute_hop_timeout_on_trickling_body() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+
+    let server = tokio::spawn(async move {
+        if let Ok((mut socket, _)) = listener.accept().await {
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nTransfer-Encoding: chunked\r\n\r\n")
+                .await;
+            // Trickle tiny chunks every 150ms for ~1.5s to exceed a 1s per-hop timeout even while
+            // individual chunk waits are shorter than the timeout.
+            for _ in 0..12 {
+                let _ = socket.write_all(b"1\r\n \r\n").await;
+                let _ = socket.flush().await;
+                tokio::time::sleep(Duration::from_millis(150)).await;
+            }
+        }
+    });
+
+    let app = boot_app_with_config(|cfg| {
+        cfg.cache_enabled = false;
+    });
+
+    app.scope(async || {
+        let mut cfg = FeedParserConfig::default();
+        cfg.cache_enabled = false;
+        cfg.block_private_ips = false;
+        cfg.timeout = Duration::from_secs(1).into();
+        cfg.total_timeout = Duration::from_secs(5).into();
+        let reader = FeedReader::new(cfg).unwrap();
+
+        let url = format!("http://{addr}/slow.xml");
+        let err = reader.fetch(&url).await.unwrap_err();
+        assert!(matches!(err, FeedError::Timeout(_)), "got: {err:?}");
+    })
+    .await;
+
+    server.abort();
 }

@@ -71,10 +71,11 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-- **Output encoding (`encoding.output_encoding`):** Rust strings are UTF-8. Input feeds in UTF-16, UTF-32, ISO-8859-1, Windows-1252, and other declared charsets are decoded to UTF-8 automatically; there is no `set_output_encoding()` setter.
-- **Legacy media embeds (`enclosure.legacy_embed`):** SimplePie's legacy Flash, QuickTime, and `<object>` embed helpers (`embed()`, `native_embed()`, `get_handler()`) are omitted. Use structured `Enclosure` fields (`link`, `media_type`, `duration`, `width`, `height`, `thumbnails`, `captions`, `player`) to render native HTML5 media elements.
+- **Output encoding (`encoding.output_encoding`):** Rust strings are UTF-8. Input feeds in UTF-16, UTF-32, ISO-8859-1, Windows-1252, and HTTP `Content-Type` XML charsets are decoded to UTF-8 automatically; there is no `set_output_encoding()` setter.
+- **Legacy media embeds (`enclosure.legacy_embed`):** SimplePie's legacy Flash, QuickTime, and `<object>` embed helpers (`embed()`, `native_embed()`) are omitted. `Enclosure::handler()` is implemented alongside structured fields (`link`, `media_type`, `duration`, `width`, `height`, `thumbnails`, `captions`, `player`) so applications can render native HTML5 media elements.
 - **Legacy cache drivers (`cache.legacy_drivers`):** SimplePie's bundled MySQL, Memcached, Redis, and filesystem cache drivers are replaced by Laravel's cache store integration (`FEED_PARSER_CACHE_STORE`) in `laravel-rust-feed-parser` and the `FeedCache` trait + `MemoryFeedCache` in `laravel-rust-feed-parser-core`.
-- **Legacy PHP APIs (`misc.legacy_php_apis`):** PHP-specific helpers (`SimplePie\Registry`, `Misc::output_javascript()`, `gzdecode` polyfills, `get_curl_options()`, mutable error strings) are replaced by Rust traits, `FeedParserConfig`, and typed `Result<Feed, FeedError>`.
+- **Legacy PHP APIs (`misc.legacy_php_apis`):** PHP-specific helpers (`SimplePie\Registry`, `enable_exceptions()`, `set_cache_namefilter()`, `Misc::output_javascript()`, `gzdecode` polyfills, `get_curl_options()`, mutable error strings) are replaced by Rust traits, `FeedParserConfig`, policy-scoped SHA-256 cache keys, and typed `Result<Feed, FeedError>`.
+- **Hardened defaults:** HTML sanitisation parses with `html5ever` (WHATWG HTML5) under an element and per-element attribute allowlist, strips comments by default (`strip_comments = true`), drops foreign namespaces (`svg`, `math`) and `<template>`, enforces scheme allowlists on `CONSTRUCT_IRI` and HTTP `Link` headers, normalises non-ASCII IRIs to RFC 3986 / WHATWG ASCII URLs, classifies local-only discovery by resolved authority, and uses fail-fast error handling in `FeedReader::fetch_many()`.
 
 See [Migrating from PHP](docs/migrating-from-php.md) for the full API mapping table.
 
@@ -92,7 +93,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-feed-parser/blob/ma
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-20 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+30 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

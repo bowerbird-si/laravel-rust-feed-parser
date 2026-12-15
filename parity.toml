@@ -66,7 +66,7 @@ tests = [
 
 [[ability]]
 id = "format.rss_091"
-upstream = "SimplePie RSS 0.91 (Netscape and Userland) parsing and TYPE_RSS_091* detection"
+upstream = "SimplePie RSS 0.91 parsing and TYPE_RSS_091 bitmask (SimplePie 1.9.0 returns TYPE_RSS_091 = 6)"
 status = "covered"
 core = true
 tests = [
@@ -137,11 +137,12 @@ tests = [
 
 [[ability]]
 id = "encoding.transcoding"
-upstream = "Misc::change_encoding() and SimplePie::set_input_encoding() transcoding to UTF-8"
+upstream = "Misc::change_encoding(), HTTP Content-Type XML charset, and SimplePie::set_input_encoding() transcoding to UTF-8"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::encodings_match_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::parse_with_metadata_uses_http_content_type_charset_for_xml",
   "conformance/cases/encodings.json#enc-iso-8859-1",
   "conformance/cases/encodings.json#enc-windows-1252",
   "conformance/cases/encodings.json#enc-input-encoding-override",
@@ -483,11 +484,12 @@ reason = "Legacy Flash, QuickTime, and Windows Media <embed> HTML generation is 
 
 [[ability]]
 id = "sanitize.strip_tags"
-upstream = "Sanitize::strip_htmltags() and encode_instead_of_strip()"
+upstream = "Sanitize::strip_htmltags() and encode_instead_of_strip() (with HTML5 allowlist hardening)"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::sanitizer_blocks_mxss_comments_foreign_namespaces_and_is_idempotent",
   "conformance/cases/sanitize.json#sanitize-html-strip-dangerous-tags",
   "conformance/cases/sanitize.json#sanitize-html-encode-instead-of-strip",
 ]
@@ -500,6 +502,7 @@ core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::sanitizer_strips_all_event_handlers_and_dangerous_url_schemes",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::sanitizer_blocks_mxss_comments_foreign_namespaces_and_is_idempotent",
   "conformance/cases/sanitize.json#sanitize-html-strip-default-attributes",
   "conformance/cases/sanitize.json#sanitize-html-rename-attributes",
   "conformance/cases/sanitize.json#sanitize-html-add-attributes",
@@ -507,23 +510,26 @@ tests = [
 
 [[ability]]
 id = "sanitize.comments_and_div"
-upstream = "Sanitize::strip_comments() and remove_div()"
+upstream = "Sanitize::strip_comments() and remove_div() (comments stripped by default; opt-in sanitises comment breakouts)"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::sanitizer_blocks_mxss_comments_foreign_namespaces_and_is_idempotent",
   "conformance/cases/sanitize.json#sanitize-html-strip-comments-true",
+  "conformance/cases/sanitize.json#sanitize-html-strip-comments-false",
   "conformance/cases/sanitize.json#sanitize-html-keep-div",
 ]
 
 [[ability]]
 id = "sanitize.url_resolution"
-upstream = "Sanitize::replace_urls(), set_url_replacements(), set_https_domains() and IRI::absolutize()"
+upstream = "Sanitize::replace_urls(), set_url_replacements(), set_https_domains() and IRI::absolutize() (WHATWG/RFC 3986 ASCII normalization)"
 status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::iri_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::permalinks_and_http_link_headers_reject_executable_schemes",
   "conformance/cases/sanitize.json#sanitize-html-resolve-relative-urls",
   "conformance/cases/sanitize.json#sanitize-html-https-domains",
   "conformance/cases/iri.json#iri-parent-dot-segments",
@@ -536,6 +542,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::sanitize_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::atom_unknown_and_binary_constructs_never_expose_raw_markup",
   "conformance/cases/sanitize.json#sanitize-text-escaping",
   "conformance/cases/sanitize.json#sanitize-xhtml-construct",
   "conformance/cases/sanitize.json#sanitize-base64-html",
@@ -577,6 +584,8 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/conformance.rs::discovery_matches_php_fixtures",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::autodiscovery_finds_feed_from_html_and_force_feed_bypasses_sniffing",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::autodiscovery_enforces_max_checked_feeds_and_local_authority_boundary",
   "conformance/cases/discovery.json#discovery-html-link-elements",
 ]
 
@@ -610,9 +619,12 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::enforces_document_size_nesting_attributes_and_item_limits",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::multiplicative_model_growth_xmlns_attrs_zero_enclosures_and_discovery_bounds",
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::ssrf_policy_blocks_private_loopback_link_local_and_mapped_ips",
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::ssrf_ipv6_special_purpose_prefixes_blocked_unconditionally",
   "crates/laravel-rust-feed-parser/tests/adapter.rs::tracks_301_permanent_redirect_blocks_ssrf_redirects_and_caps_redirect_count",
   "crates/laravel-rust-feed-parser/tests/adapter.rs::real_tcp_enforces_ssrf_block_and_streaming_response_size_limit",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::real_tcp_enforces_absolute_hop_timeout_on_trickling_body",
 ]
 
 [[ability]]
@@ -624,6 +636,7 @@ tests = [
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::memory_feed_cache_round_trips_and_deletes",
   "crates/laravel-rust-feed-parser/tests/adapter.rs::fetches_feed_with_headers_and_caches_with_conditional_304_and_fallback",
   "crates/laravel-rust-feed-parser/tests/adapter.rs::autodiscovery_finds_feed_from_html_and_force_feed_bypasses_sniffing",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::cache_isolates_policies_and_discovery_does_not_pin_invalid_feeds",
 ]
 
 [[ability]]
@@ -635,7 +648,7 @@ reason = "Replaced by the framework-free FeedCache trait (with MemoryFeedCache) 
 
 [[ability]]
 id = "misc.legacy_php_apis"
-upstream = "PHP-specific deprecated/runtime APIs (Registry class overrides, force_fsockopen, set_curl_options, handle_content_type, get_favicon, set_image_handler, get_local_date, optional mf2)"
+upstream = "PHP-specific deprecated/runtime APIs (Registry class overrides, enable_exceptions, set_cache_namefilter, force_fsockopen, set_curl_options, handle_content_type, get_favicon, set_image_handler, get_local_date, optional mf2)"
 status = "diverged"
 core = false
-reason = "PHP-specific class registry overrides, cURL/fsockopen toggles, global header() helpers, deprecated favicon/image proxy endpoints, strftime(), and optional microformats plugins are replaced by typed Rust configuration and UTC date formatting."
+reason = "PHP-specific class registry overrides, enable_exceptions() / error string state (replaced by Result<T, FeedError>), set_cache_namefilter() (replaced by policy-scoped SHA-256 keys), cURL/fsockopen toggles, global header() helpers, deprecated favicon/image proxy endpoints, strftime(), and optional microformats plugins are replaced by typed Rust configuration and UTC date formatting."

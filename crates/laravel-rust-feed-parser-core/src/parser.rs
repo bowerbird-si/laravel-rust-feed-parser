@@ -8,16 +8,16 @@ use std::collections::BTreeMap;
 use md5::{Digest, Md5};
 
 use crate::constants::{
-    CONSTRUCT_BASE64, CONSTRUCT_HTML, CONSTRUCT_IRI, CONSTRUCT_MAYBE_HTML, CONSTRUCT_NONE, CONSTRUCT_TEXT,
-    CONSTRUCT_XHTML, IANA_LINK_RELATIONS_REGISTRY, NAMESPACE_ATOM_03, NAMESPACE_ATOM_10, NAMESPACE_DC_10,
-    NAMESPACE_DC_11, NAMESPACE_GEORSS, NAMESPACE_ITUNES, NAMESPACE_MEDIARSS, NAMESPACE_RDF, NAMESPACE_RSS_10,
+    CONSTRUCT_BASE64, CONSTRUCT_HTML, CONSTRUCT_IRI, CONSTRUCT_MAYBE_HTML, CONSTRUCT_TEXT, CONSTRUCT_XHTML,
+    IANA_LINK_RELATIONS_REGISTRY, NAMESPACE_ATOM_03, NAMESPACE_ATOM_10, NAMESPACE_DC_10, NAMESPACE_DC_11,
+    NAMESPACE_GEORSS, NAMESPACE_ITUNES, NAMESPACE_MEDIARSS, NAMESPACE_RDF, NAMESPACE_RSS_10,
     NAMESPACE_RSS_10_MODULES_CONTENT, NAMESPACE_RSS_20, NAMESPACE_RSS_090, NAMESPACE_W3C_BASIC_GEO, TYPE_ALL,
     TYPE_ATOM_03, TYPE_ATOM_10, TYPE_NONE, TYPE_RSS_10, TYPE_RSS_20, TYPE_RSS_090, TYPE_RSS_091,
     TYPE_RSS_091_NETSCAPE, TYPE_RSS_091_USERLAND, TYPE_RSS_092, TYPE_RSS_093, TYPE_RSS_094, TYPE_RSS_ALL,
     TYPE_RSS_SYNDICATION,
 };
 use crate::date::parse_date;
-use crate::encoding::decode_to_utf8;
+use crate::encoding::decode_to_utf8_with_http_charset;
 use crate::error::FeedError;
 use crate::iri::is_isegment_nz_nc;
 use crate::limits::ParseLimits;
@@ -152,8 +152,13 @@ impl FeedParser {
 
     /// Parse a feed from raw XML bytes with optional HTTP metadata (base URL, headers, status code).
     pub fn parse_with_metadata(&self, raw: &[u8], metadata: FeedMetadata) -> Result<Feed, FeedError> {
-        let (utf8_xml, detected_encoding) =
-            decode_to_utf8(raw, self.config.input_encoding.as_deref(), &self.config.limits)?;
+        let http_content_type = metadata.headers.get("content-type").map(String::as_str);
+        let (utf8_xml, detected_encoding) = decode_to_utf8_with_http_charset(
+            raw,
+            self.config.input_encoding.as_deref(),
+            http_content_type,
+            &self.config.limits,
+        )?;
         let root = parse_xml(&utf8_xml, &self.config.limits)?;
         let feed_type = detect_feed_type(&root);
         if feed_type == TYPE_NONE {
@@ -172,11 +177,6 @@ impl FeedParser {
             ..Feed::default()
         };
 
-        // Parse HTTP Link header if present (RFC 8288)
-        if let Some(link_hdr) = metadata.headers.get("link") {
-            feed.header_links = parse_http_link_header(link_hdr);
-        }
-
         // Compute initial feed base (from feed_url) before resolving links, then recompute
         // base after extracting links (matching SimplePie::get_base()).
         let fallback_subscribe = feed
@@ -184,6 +184,11 @@ impl FeedParser {
             .as_deref()
             .map(|u| sanitizer.sanitize(u, CONSTRUCT_IRI, "").replace("&amp;", "&"))
             .unwrap_or_default();
+
+        // Parse HTTP Link header if present (RFC 8288), applying the same IRI scheme policy.
+        if let Some(link_hdr) = metadata.headers.get("link") {
+            feed.header_links = parse_http_link_header(link_hdr, &sanitizer, &fallback_subscribe);
+        }
 
         feed.links = extract_feed_links(&feed, &sanitizer, &fallback_subscribe);
         feed.base = compute_feed_base(&feed, &fallback_subscribe);
@@ -235,15 +240,30 @@ impl FeedParser {
         }
 
         let parent_media = ParentMediaDefaults::from_channel(&feed, &sanitizer);
+        let mut materialized_bytes = estimate_feed_header_bytes(&feed);
+        if materialized_bytes > self.config.limits.max_total_text_bytes {
+            return Err(FeedError::LimitExceeded {
+                limit: "max_total_text_bytes",
+                detail: format!(
+                    "materialized feed metadata exceeds limit {}",
+                    self.config.limits.max_total_text_bytes
+                ),
+            });
+        }
         let mut items = Vec::with_capacity(raw_items.len());
         for node in raw_items {
-            items.push(extract_item(
-                node,
-                &feed,
-                &parent_media,
-                &sanitizer,
-                &self.config.limits,
-            ));
+            let item = extract_item(node, &feed, &parent_media, &sanitizer, &self.config.limits);
+            materialized_bytes = materialized_bytes.saturating_add(estimate_item_bytes(&item));
+            if materialized_bytes > self.config.limits.max_total_text_bytes {
+                return Err(FeedError::LimitExceeded {
+                    limit: "max_total_text_bytes",
+                    detail: format!(
+                        "materialized feed size exceeds limit {}",
+                        self.config.limits.max_total_text_bytes
+                    ),
+                });
+            }
+            items.push(item);
         }
 
         if self.config.order_by_date {
@@ -319,53 +339,64 @@ fn detect_feed_type(root: &XmlNode) -> u32 {
 }
 
 fn atom_10_construct_type(node: &XmlNode) -> u32 {
-    match node.attr("type") {
+    match node.attr("type").map(str::trim) {
         None | Some("text") => CONSTRUCT_TEXT,
         Some("html") => CONSTRUCT_HTML,
         Some("xhtml") => CONSTRUCT_XHTML,
-        Some(_) => CONSTRUCT_NONE,
+        // Never fall back to raw unsanitised output on unknown Atom construct types.
+        Some(_) => CONSTRUCT_TEXT,
     }
 }
 
-fn atom_10_content_construct_type(node: &XmlNode) -> u32 {
+fn atom_10_content_construct_type(node: &XmlNode) -> Option<u32> {
     match node.attr("type") {
-        None => CONSTRUCT_TEXT,
+        None => Some(CONSTRUCT_TEXT),
         Some(ty) => {
             let mime = crate::discovery::parse_mime(ty);
-            if mime == "text" || mime.starts_with("text/") && mime != "text/html" && mime != "text/xhtml" {
-                CONSTRUCT_TEXT
+            if mime == "text" || (mime.starts_with("text/") && mime != "text/html" && mime != "text/xhtml") {
+                Some(CONSTRUCT_TEXT)
             } else if mime == "html" || mime == "text/html" {
-                CONSTRUCT_HTML
+                Some(CONSTRUCT_HTML)
             } else if mime == "xhtml"
                 || mime == "application/xhtml+xml"
                 || mime == "text/xhtml"
-                || mime.ends_with("+xml")
-                || mime.ends_with("/xml")
+                || (mime.ends_with("+xml")
+                    && !mime.starts_with("image/")
+                    && !mime.starts_with("audio/")
+                    && !mime.starts_with("video/"))
+                || mime == "application/xml"
             {
-                CONSTRUCT_XHTML
+                Some(CONSTRUCT_XHTML)
             } else {
-                CONSTRUCT_BASE64
+                // Non-text binary payloads (e.g. image/png, application/octet-stream) are
+                // omitted from HTML display getters rather than returned raw.
+                None
             }
         }
     }
 }
 
 fn atom_03_construct_type(node: &XmlNode) -> u32 {
-    let mut ty = match node.attr("type") {
+    let raw_type = node.attr("type").map(str::trim);
+    let mut ty = match raw_type {
         None | Some("text/plain") => CONSTRUCT_TEXT,
         Some("text/html") => CONSTRUCT_HTML,
         Some("application/xhtml+xml") => CONSTRUCT_XHTML,
-        Some(_) => CONSTRUCT_NONE,
+        Some(_) => CONSTRUCT_TEXT,
     };
+    let explicit_known = matches!(
+        raw_type,
+        None | Some("text/plain") | Some("text/html") | Some("application/xhtml+xml")
+    );
     if let Some(mode) = node.attr("mode") {
         match mode {
             "escaped" => {
-                if ty == CONSTRUCT_NONE {
+                if !explicit_known {
                     ty = CONSTRUCT_HTML;
                 }
             }
             "xml" => {
-                if ty == CONSTRUCT_NONE || ty == CONSTRUCT_TEXT {
+                if !explicit_known || ty == CONSTRUCT_TEXT {
                     ty = CONSTRUCT_XHTML;
                 }
             }
@@ -430,7 +461,7 @@ fn normalize_link_map(mut raw: BTreeMap<String, Vec<String>>) -> BTreeMap<String
     merged
 }
 
-fn parse_http_link_header(header: &str) -> BTreeMap<String, Vec<String>> {
+fn parse_http_link_header(header: &str, sanitizer: &Sanitizer, base: &str) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for part in header.split(',') {
         let trimmed = part.trim();
@@ -441,6 +472,10 @@ fn parse_http_link_header(header: &str) -> BTreeMap<String, Vec<String>> {
             continue;
         };
         let uri = trimmed[start + 1..start + 1 + end].trim();
+        let sanitized = sanitizer.sanitize(uri, CONSTRUCT_IRI, base);
+        if sanitized.is_empty() {
+            continue;
+        }
         let params = &trimmed[start + 1 + end + 1..];
         for param in params.split(';') {
             let p = param.trim();
@@ -448,8 +483,8 @@ fn parse_http_link_header(header: &str) -> BTreeMap<String, Vec<String>> {
                 && k.trim().eq_ignore_ascii_case("rel")
             {
                 let rel = v.trim().trim_matches('"').to_ascii_lowercase();
-                if !rel.is_empty() && !uri.is_empty() {
-                    out.entry(rel).or_default().push(uri.to_owned());
+                if !rel.is_empty() {
+                    out.entry(rel).or_default().push(sanitized.clone());
                 }
             }
         }
@@ -469,7 +504,9 @@ fn extract_feed_links(
             if let Some(href) = tag.attr("href") {
                 let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, fallback_base));
-                links.entry(rel).or_default().push(url);
+                if !url.is_empty() {
+                    links.entry(rel).or_default().push(url);
+                }
             }
         }
     }
@@ -478,7 +515,9 @@ fn extract_feed_links(
             if let Some(href) = tag.attr("href") {
                 let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, fallback_base));
-                links.entry(rel).or_default().push(url);
+                if !url.is_empty() {
+                    links.entry(rel).or_default().push(url);
+                }
             }
         }
     }
@@ -487,7 +526,9 @@ fn extract_feed_links(
             && let Some(first) = tags.first()
         {
             let url = sanitizer.sanitize(&first.data, CONSTRUCT_IRI, node_base(first, fallback_base));
-            links.entry("alternate".to_owned()).or_default().push(url);
+            if !url.is_empty() {
+                links.entry("alternate".to_owned()).or_default().push(url);
+            }
         }
     }
 
@@ -1190,14 +1231,14 @@ fn extract_item_description_only(node: &XmlNode, item_base: &str, sanitizer: &Sa
 }
 
 fn extract_item_content_only(node: &XmlNode, item_base: &str, sanitizer: &Sanitizer) -> Option<String> {
-    if let Some(tags) = node.child_tags(NAMESPACE_ATOM_10, "content")
-        && let Some(val) = non_empty(sanitizer.sanitize(
-            &tags[0].data,
-            atom_10_content_construct_type(&tags[0]),
-            node_base(&tags[0], item_base),
-        ))
-    {
-        return Some(val);
+    if let Some(tags) = node.child_tags(NAMESPACE_ATOM_10, "content") {
+        if let Some(construct) = atom_10_content_construct_type(&tags[0])
+            && let Some(val) =
+                non_empty(sanitizer.sanitize(&tags[0].data, construct, node_base(&tags[0], item_base)))
+        {
+            return Some(val);
+        }
+        return None;
     }
     if let Some(tags) = node.child_tags(NAMESPACE_ATOM_03, "content")
         && let Some(val) = non_empty(sanitizer.sanitize(
@@ -1230,7 +1271,9 @@ fn extract_item_links(
                 if let Some(href) = tag.attr("href") {
                     let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                     let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, feed_base));
-                    links.entry(rel).or_default().push(url);
+                    if !url.is_empty() {
+                        links.entry(rel).or_default().push(url);
+                    }
                 }
             }
         }
@@ -1238,7 +1281,9 @@ fn extract_item_links(
     for ns in [NAMESPACE_RSS_10, NAMESPACE_RSS_090, NAMESPACE_RSS_20] {
         if let Some(tags) = node.child_tags(ns, "link") {
             let url = sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], feed_base));
-            links.entry("alternate".to_owned()).or_default().push(url);
+            if !url.is_empty() {
+                links.entry("alternate".to_owned()).or_default().push(url);
+            }
         }
     }
     if let Some(tags) = node.child_tags(NAMESPACE_RSS_20, "guid") {
@@ -1247,7 +1292,9 @@ fn extract_item_links(
             .is_none_or(|v| v.trim().eq_ignore_ascii_case("true"));
         if is_permalink {
             let url = sanitizer.sanitize(&tags[0].data, CONSTRUCT_IRI, node_base(&tags[0], feed_base));
-            links.entry("alternate".to_owned()).or_default().push(url);
+            if !url.is_empty() {
+                links.entry("alternate".to_owned()).or_default().push(url);
+            }
         }
     }
 
@@ -1424,6 +1471,9 @@ fn extract_item_thumbnail(node: &XmlNode, item_base: &str, sanitizer: &Sanitizer
         return None;
     }
     let url = sanitizer.sanitize(raw_url, CONSTRUCT_IRI, node_base(&tags[0], item_base));
+    if url.is_empty() {
+        return None;
+    }
     Some(Thumbnail {
         url,
         width: tags[0].attr("width").map(ToOwned::to_owned),
@@ -1442,7 +1492,9 @@ fn extract_item_source(node: &XmlNode, item_base: &str, sanitizer: &Sanitizer) -
             if let Some(href) = tag.attr("href") {
                 let rel = tag.attr("rel").unwrap_or("alternate").to_owned();
                 let url = sanitizer.sanitize(href, CONSTRUCT_IRI, node_base(tag, src_base));
-                links.entry(rel).or_default().push(url);
+                if !url.is_empty() {
+                    links.entry(rel).or_default().push(url);
+                }
             }
         }
     }
@@ -1765,7 +1817,7 @@ fn extract_item_enclosures(
     }
 
     // 6. Synthetic parent-only enclosure when item has media metadata without an explicit media URL
-    if enclosures.is_empty() && parent_bundle.has_any_metadata() {
+    if enclosures.is_empty() && limits.max_enclosures_per_item > 0 && parent_bundle.has_any_metadata() {
         enclosures.push(enclosure_from_bundle(&parent_bundle));
     }
 
@@ -2131,4 +2183,131 @@ fn extract_itunes_restrictions(tags: &[XmlNode]) -> Vec<Restriction> {
             }
         })
         .collect()
+}
+
+fn opt_str_len(s: &Option<String>) -> usize {
+    s.as_ref().map_or(0, String::len)
+}
+
+fn estimate_authors_bytes(authors: &[Author]) -> usize {
+    authors.iter().fold(0usize, |acc, a| {
+        acc.saturating_add(opt_str_len(&a.name))
+            .saturating_add(opt_str_len(&a.link))
+            .saturating_add(opt_str_len(&a.email))
+    })
+}
+
+fn estimate_categories_bytes(categories: &[Category]) -> usize {
+    categories.iter().fold(0usize, |acc, c| {
+        acc.saturating_add(opt_str_len(&c.term))
+            .saturating_add(opt_str_len(&c.scheme))
+            .saturating_add(opt_str_len(&c.label))
+            .saturating_add(opt_str_len(&c.kind))
+    })
+}
+
+fn estimate_links_bytes(links: &BTreeMap<String, Vec<String>>) -> usize {
+    links.iter().fold(0usize, |acc, (k, vals)| {
+        vals.iter()
+            .fold(acc.saturating_add(k.len()), |a, v| a.saturating_add(v.len()))
+    })
+}
+
+fn estimate_enclosure_bytes(enc: &Enclosure) -> usize {
+    let mut total = opt_str_len(&enc.link)
+        .saturating_add(opt_str_len(&enc.media_type))
+        .saturating_add(opt_str_len(&enc.bitrate))
+        .saturating_add(opt_str_len(&enc.expression))
+        .saturating_add(opt_str_len(&enc.framerate))
+        .saturating_add(opt_str_len(&enc.height))
+        .saturating_add(opt_str_len(&enc.width))
+        .saturating_add(opt_str_len(&enc.language))
+        .saturating_add(opt_str_len(&enc.medium))
+        .saturating_add(opt_str_len(&enc.player))
+        .saturating_add(opt_str_len(&enc.sampling_rate))
+        .saturating_add(opt_str_len(&enc.title))
+        .saturating_add(opt_str_len(&enc.description))
+        .saturating_add(estimate_categories_bytes(&enc.categories));
+    for h in &enc.hashes {
+        total = total.saturating_add(h.len());
+    }
+    for k in &enc.keywords {
+        total = total.saturating_add(k.len());
+    }
+    for t in &enc.thumbnails {
+        total = total.saturating_add(t.len());
+    }
+    for c in &enc.captions {
+        total = total
+            .saturating_add(opt_str_len(&c.kind))
+            .saturating_add(opt_str_len(&c.language))
+            .saturating_add(opt_str_len(&c.start_time))
+            .saturating_add(opt_str_len(&c.end_time))
+            .saturating_add(opt_str_len(&c.text));
+    }
+    if let Some(ref cp) = enc.copyright {
+        total = total
+            .saturating_add(opt_str_len(&cp.url))
+            .saturating_add(opt_str_len(&cp.attribution));
+    }
+    for cr in &enc.credits {
+        total = total
+            .saturating_add(opt_str_len(&cr.role))
+            .saturating_add(opt_str_len(&cr.scheme))
+            .saturating_add(opt_str_len(&cr.name));
+    }
+    for r in &enc.ratings {
+        total = total
+            .saturating_add(opt_str_len(&r.scheme))
+            .saturating_add(opt_str_len(&r.value));
+    }
+    for r in &enc.restrictions {
+        total = total
+            .saturating_add(opt_str_len(&r.relationship))
+            .saturating_add(opt_str_len(&r.kind))
+            .saturating_add(opt_str_len(&r.value));
+    }
+    total
+}
+
+fn estimate_feed_header_bytes(feed: &Feed) -> usize {
+    opt_str_len(&feed.title)
+        .saturating_add(opt_str_len(&feed.description))
+        .saturating_add(opt_str_len(&feed.copyright))
+        .saturating_add(opt_str_len(&feed.language))
+        .saturating_add(feed.base.len())
+        .saturating_add(estimate_links_bytes(&feed.links))
+        .saturating_add(estimate_links_bytes(&feed.header_links))
+        .saturating_add(estimate_authors_bytes(&feed.authors))
+        .saturating_add(estimate_authors_bytes(&feed.contributors))
+        .saturating_add(estimate_categories_bytes(&feed.categories))
+}
+
+fn estimate_item_bytes(item: &Item) -> usize {
+    let mut total = opt_str_len(&item.explicit_id)
+        .saturating_add(item.id_hash.len())
+        .saturating_add(opt_str_len(&item.title))
+        .saturating_add(opt_str_len(&item.description_only))
+        .saturating_add(opt_str_len(&item.content_only))
+        .saturating_add(opt_str_len(&item.date_raw))
+        .saturating_add(opt_str_len(&item.updated_raw))
+        .saturating_add(opt_str_len(&item.copyright))
+        .saturating_add(item.base.len())
+        .saturating_add(estimate_links_bytes(&item.links))
+        .saturating_add(estimate_authors_bytes(&item.authors))
+        .saturating_add(estimate_authors_bytes(&item.contributors))
+        .saturating_add(estimate_categories_bytes(&item.categories));
+    for enc in &item.enclosures {
+        total = total.saturating_add(estimate_enclosure_bytes(enc));
+    }
+    if let Some(ref src) = item.source {
+        total = total
+            .saturating_add(opt_str_len(&src.title))
+            .saturating_add(opt_str_len(&src.description))
+            .saturating_add(estimate_links_bytes(&src.links))
+            .saturating_add(estimate_authors_bytes(&src.authors))
+            .saturating_add(estimate_authors_bytes(&src.contributors))
+            .saturating_add(estimate_categories_bytes(&src.categories));
+    }
+    total
 }

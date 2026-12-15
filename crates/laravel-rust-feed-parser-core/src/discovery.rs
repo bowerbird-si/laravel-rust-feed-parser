@@ -209,7 +209,7 @@ fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 /// Candidate feed links extracted from an HTML document (`SimplePie\Locator` in PHP).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiscoveredLinks {
     /// Resolved base URL from `<base href>` (or the document's HTTP URL).
     pub base: String,
@@ -269,11 +269,51 @@ impl DiscoveredLinks {
     }
 }
 
+/// Maximum resolved URL length retained during HTML feed autodiscovery.
+const MAX_DISCOVERED_URL_BYTES: usize = 4_096;
+/// Maximum `rel` tokens indexed per `<head><link>` element.
+const MAX_REL_TOKENS_PER_LINK: usize = 16;
+
+struct DiscoveryBudget {
+    bytes_left: usize,
+    links_left: usize,
+}
+
+impl DiscoveryBudget {
+    fn new(limits: &ParseLimits) -> Self {
+        Self {
+            bytes_left: limits.max_total_text_bytes,
+            links_left: limits.max_html_nodes,
+        }
+    }
+
+    fn take(&mut self, bytes: usize) -> bool {
+        if self.links_left == 0 || bytes > self.bytes_left {
+            return false;
+        }
+        self.links_left -= 1;
+        self.bytes_left -= bytes;
+        true
+    }
+}
+
 /// Extract autodiscovery candidates, local/remote `<a>` links, and `<head><link rel>` targets
 /// from an HTML page (`SimplePie\Locator::get_base()`, `autodiscovery()`, `get_links()`, `get_rel_link()`).
+///
+/// Enforces `limits.max_document_bytes` on the input, caps resolved URL lengths and `rel` tokens,
+/// bounds aggregate extracted output bytes, and classifies local vs remote anchors by comparing
+/// each resolved URL's authority against `http_base`.
 #[must_use]
 pub fn extract_html_links(http_base: &str, html: &str, limits: &ParseLimits) -> DiscoveredLinks {
+    if html.len() > limits.max_document_bytes {
+        return DiscoveredLinks {
+            base: http_base.to_owned(),
+            ..DiscoveredLinks::default()
+        };
+    }
+
     let nodes = parse_html(html, limits);
+    let mut budget = DiscoveryBudget::new(limits);
 
     // 1. Find first <base href="..."> and its line number.
     let mut base = http_base.to_owned();
@@ -295,10 +335,11 @@ pub fn extract_html_links(http_base: &str, html: &str, limits: &ParseLimits) -> 
             &mut seen_done,
             &mut seen_candidates,
             &mut autodiscovery_candidates,
+            &mut budget,
         );
     }
 
-    // 3. Collect local & remote <a> links
+    // 3. Collect local & remote <a> links using resolved URL authority vs page authority.
     let page_authority = Url::parse(http_base)
         .ok()
         .map(|u| authority_key(&u))
@@ -318,11 +359,19 @@ pub fn extract_html_links(http_base: &str, html: &str, limits: &ParseLimits) -> 
         &mut local_links,
         &mut remote_seen,
         &mut remote_links,
+        &mut budget,
     );
 
     // 4. Collect first <head><link rel="..." href="..."> per rel token
     let mut head_rel_links = BTreeMap::new();
-    collect_head_rel_links(&nodes, http_base, &base, base_location, &mut head_rel_links);
+    collect_head_rel_links(
+        &nodes,
+        http_base,
+        &base,
+        base_location,
+        &mut head_rel_links,
+        &mut budget,
+    );
 
     DiscoveredLinks {
         base,
@@ -345,11 +394,13 @@ fn find_first_base(
             attrs,
             children,
             line,
+            ..
         } = node
         {
             if tag == "base"
                 && let Some((_, href)) = attrs.iter().find(|(k, _)| k == "href")
                 && let Some(abs) = absolutize_url(href.trim(), http_base)
+                && abs.len() <= MAX_DISCOVERED_URL_BYTES
             {
                 *base_out = abs;
                 *base_line_out = *line;
@@ -373,13 +424,18 @@ fn collect_autodiscovery_tag(
     done: &mut HashSet<String>,
     seen_candidates: &mut HashSet<String>,
     out: &mut Vec<String>,
+    budget: &mut DiscoveryBudget,
 ) {
     for node in nodes {
+        if budget.links_left == 0 {
+            return;
+        }
         if let HtmlNode::Element {
             tag,
             attrs,
             children,
             line,
+            ..
         } = node
         {
             if tag == target_tag {
@@ -390,10 +446,13 @@ fn collect_autodiscovery_tag(
                 if let (Some(href_raw), Some(rel_raw)) = (href_attr, rel_attr) {
                     let rel_tokens: Vec<String> = rel_raw
                         .split_ascii_whitespace()
+                        .take(MAX_REL_TOKENS_PER_LINK)
                         .map(str::to_ascii_lowercase)
                         .collect();
                     let active_base = if base_location < *line { base } else { http_base };
-                    if let Some(href) = absolutize_url(href_raw.trim(), active_base) {
+                    if let Some(href) = absolutize_url(href_raw.trim(), active_base)
+                        && href.len() <= MAX_DISCOVERED_URL_BYTES
+                    {
                         let has_feed = rel_tokens.iter().any(|r| r == "feed");
                         let has_alt = rel_tokens.iter().any(|r| r == "alternate")
                             && !rel_tokens.iter().any(|r| r == "stylesheet");
@@ -401,11 +460,15 @@ fn collect_autodiscovery_tag(
                             .is_some_and(|t| AUTODISCOVERY_LINK_MIMES.contains(&parse_mime(t).as_str()));
 
                         if ((!done.contains(&href) && has_feed) || (has_alt && has_feed_type))
-                            && seen_candidates.insert(href.clone())
+                            && !seen_candidates.contains(&href)
+                            && budget.take(href.len())
                         {
+                            seen_candidates.insert(href.clone());
                             out.push(href.clone());
                         }
-                        done.insert(href);
+                        if done.len() < 4_096 {
+                            done.insert(href);
+                        }
                     }
                 }
             }
@@ -418,6 +481,7 @@ fn collect_autodiscovery_tag(
                 done,
                 seen_candidates,
                 out,
+                budget,
             );
         }
     }
@@ -434,13 +498,18 @@ fn collect_anchor_links(
     local_out: &mut Vec<String>,
     remote_seen: &mut HashSet<String>,
     remote_out: &mut Vec<String>,
+    budget: &mut DiscoveryBudget,
 ) {
     for node in nodes {
+        if budget.links_left == 0 {
+            return;
+        }
         if let HtmlNode::Element {
             tag,
             attrs,
             children,
             line,
+            ..
         } = node
         {
             if tag == "a"
@@ -450,27 +519,23 @@ fn collect_anchor_links(
                 let scheme = url_scheme(trimmed);
                 if scheme.is_none() || matches!(scheme.as_deref(), Some("http" | "https" | "feed")) {
                     let active_base = if base_location < *line { base } else { http_base };
-                    if let Some(abs) = absolutize_url(trimmed, active_base) {
-                        let raw_has_authority = trimmed.starts_with("//")
-                            || (scheme.is_some()
-                                && Url::parse(trimmed)
-                                    .ok()
-                                    .and_then(|u| u.host_str().map(str::to_owned))
-                                    .is_some());
-                        let is_local = if !raw_has_authority {
-                            true
-                        } else {
-                            Url::parse(trimmed)
-                                .ok()
-                                .map(|u| authority_key(&u) == page_authority)
-                                .unwrap_or(false)
-                        };
+                    if let Some(abs) = absolutize_url(trimmed, active_base)
+                        && abs.len() <= MAX_DISCOVERED_URL_BYTES
+                    {
+                        // Classify local vs remote by comparing the resolved URL's authority
+                        // against the page authority so cross-origin <base href> cannot bypass
+                        // local-only discovery policies.
+                        let is_local = Url::parse(&abs)
+                            .ok()
+                            .is_some_and(|u| authority_key(&u) == page_authority);
 
                         if is_local {
-                            if local_seen.insert(abs.clone()) {
+                            if !local_seen.contains(&abs) && budget.take(abs.len()) {
+                                local_seen.insert(abs.clone());
                                 local_out.push(abs);
                             }
-                        } else if remote_seen.insert(abs.clone()) {
+                        } else if !remote_seen.contains(&abs) && budget.take(abs.len()) {
+                            remote_seen.insert(abs.clone());
                             remote_out.push(abs);
                         }
                     }
@@ -486,6 +551,7 @@ fn collect_anchor_links(
                 local_out,
                 remote_seen,
                 remote_out,
+                budget,
             );
         }
     }
@@ -497,11 +563,18 @@ fn collect_head_rel_links(
     base: &str,
     base_location: usize,
     out: &mut BTreeMap<String, String>,
+    budget: &mut DiscoveryBudget,
 ) -> bool {
     for node in nodes {
+        if budget.links_left == 0 {
+            return true;
+        }
         if let HtmlNode::Element { tag, children, .. } = node {
             if tag == "head" {
                 for child in children {
+                    if budget.links_left == 0 {
+                        break;
+                    }
                     if let HtmlNode::Element {
                         tag: ctag,
                         attrs,
@@ -517,11 +590,18 @@ fn collect_head_rel_links(
                             let scheme = url_scheme(trimmed);
                             if scheme.is_none() || matches!(scheme.as_deref(), Some("http" | "https")) {
                                 let active_base = if base_location < *line { base } else { http_base };
-                                if let Some(abs) = absolutize_url(trimmed, active_base) {
-                                    for token in rel_raw.split(' ') {
+                                if let Some(abs) = absolutize_url(trimmed, active_base)
+                                    && abs.len() <= MAX_DISCOVERED_URL_BYTES
+                                {
+                                    for token in
+                                        rel_raw.split_ascii_whitespace().take(MAX_REL_TOKENS_PER_LINK)
+                                    {
                                         let lower = token.to_ascii_lowercase();
-                                        if !lower.is_empty() {
-                                            out.entry(lower).or_insert_with(|| abs.clone());
+                                        if !lower.is_empty()
+                                            && !out.contains_key(&lower)
+                                            && budget.take(lower.len().saturating_add(abs.len()))
+                                        {
+                                            out.insert(lower, abs.clone());
                                         }
                                     }
                                 }
@@ -531,7 +611,7 @@ fn collect_head_rel_links(
                 }
                 return true;
             }
-            if collect_head_rel_links(children, http_base, base, base_location, out) {
+            if collect_head_rel_links(children, http_base, base, base_location, out, budget) {
                 return true;
             }
         }
@@ -540,9 +620,10 @@ fn collect_head_rel_links(
 }
 
 fn authority_key(u: &Url) -> String {
+    let scheme = u.scheme().to_ascii_lowercase();
     let host = u.host_str().unwrap_or("").to_ascii_lowercase();
-    match u.port() {
-        Some(p) => format!("{host}:{p}"),
-        None => host,
+    match u.port_or_known_default() {
+        Some(p) => format!("{scheme}://{host}:{p}"),
+        None => format!("{scheme}://{host}"),
     }
 }

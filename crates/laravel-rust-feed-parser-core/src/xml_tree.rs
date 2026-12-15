@@ -244,11 +244,7 @@ fn handle_start(
 
     for attr_res in e.attributes() {
         let attr = attr_res.map_err(|err| FeedError::InvalidXml(err.to_string()))?;
-        let key_bytes = attr.key.as_ref();
-        // Skip namespace declaration attributes (xmlns / xmlns:*)
-        if key_bytes == b"xmlns" || key_bytes.starts_with(b"xmlns:") {
-            continue;
-        }
+        // Count every attribute (including xmlns declarations) against the per-element ceiling.
         attr_count += 1;
         if attr_count > limits.max_attributes_per_element {
             return Err(FeedError::LimitExceeded {
@@ -259,22 +255,42 @@ fn handle_start(
                 ),
             });
         }
+        let key_bytes = attr.key.as_ref();
+        // Skip storing namespace declaration attributes (xmlns / xmlns:*)
+        if key_bytes == b"xmlns" || key_bytes.starts_with(b"xmlns:") {
+            continue;
+        }
 
         let (attr_ns, attr_local) = resolve_attr_name(reader, attr.key.as_ref());
         let raw_val =
             std::str::from_utf8(attr.value.as_ref()).map_err(|err| FeedError::InvalidXml(err.to_string()))?;
         let decoded_val = decode_entities(raw_val);
+        *total_text_bytes = total_text_bytes
+            .saturating_add(attr_ns.len())
+            .saturating_add(attr_local.len())
+            .saturating_add(decoded_val.len());
+        if *total_text_bytes > limits.max_total_text_bytes {
+            return Err(FeedError::LimitExceeded {
+                limit: "max_total_text_bytes",
+                detail: format!("total text size exceeds limit {}", limits.max_total_text_bytes),
+            });
+        }
         attribs
             .entry(attr_ns)
             .or_default()
             .insert(attr_local, decoded_val);
     }
 
-    // Track xml:base
+    // Track xml:base (capped to prevent multiplicative memory expansion across descendants)
+    const MAX_XML_BASE_BYTES: usize = 4_096;
+    const MAX_XML_LANG_BYTES: usize = 128;
+
     let parent_base = xml_base_stack.last().cloned().unwrap_or_default();
     let parent_base_explicit = xml_base_explicit_stack.last().copied().unwrap_or(false);
     if let Some(base_val) = attribs.get(NAMESPACE_XML).and_then(|m| m.get("base")) {
-        if let Some(resolved) = absolutize_url(base_val, &parent_base) {
+        if let Some(resolved) = absolutize_url(base_val, &parent_base)
+            && resolved.len() <= MAX_XML_BASE_BYTES
+        {
             xml_base_stack.push(resolved);
             xml_base_explicit_stack.push(true);
         } else {
@@ -286,9 +302,11 @@ fn handle_start(
         xml_base_explicit_stack.push(parent_base_explicit);
     }
 
-    // Track xml:lang
+    // Track xml:lang (capped to prevent multiplicative memory expansion across descendants)
     let parent_lang = xml_lang_stack.last().cloned().unwrap_or_default();
-    if let Some(lang_val) = attribs.get(NAMESPACE_XML).and_then(|m| m.get("lang")) {
+    if let Some(lang_val) = attribs.get(NAMESPACE_XML).and_then(|m| m.get("lang"))
+        && lang_val.len() <= MAX_XML_LANG_BYTES
+    {
         xml_lang_stack.push(lang_val.clone());
     } else {
         xml_lang_stack.push(parent_lang);
@@ -306,7 +324,7 @@ fn handle_start(
                 }
             }
             snippet.push('>');
-            *total_text_bytes += snippet.len();
+            *total_text_bytes = total_text_bytes.saturating_add(snippet.len());
             if *total_text_bytes > limits.max_total_text_bytes {
                 return Err(FeedError::LimitExceeded {
                     limit: "max_total_text_bytes",
@@ -317,13 +335,26 @@ fn handle_start(
         }
     } else {
         let enters_xhtml = should_enter_xhtml_construct(&namespace, &local_name, &attribs);
+        let inherited_base = xml_base_stack.last().cloned().unwrap_or_default();
+        let inherited_lang = xml_lang_stack.last().cloned().unwrap_or_default();
+        *total_text_bytes = total_text_bytes
+            .saturating_add(namespace.len())
+            .saturating_add(local_name.len())
+            .saturating_add(inherited_base.len())
+            .saturating_add(inherited_lang.len());
+        if *total_text_bytes > limits.max_total_text_bytes {
+            return Err(FeedError::LimitExceeded {
+                limit: "max_total_text_bytes",
+                detail: format!("total text size exceeds limit {}", limits.max_total_text_bytes),
+            });
+        }
         let node = XmlNode {
             data: String::new(),
             attribs,
             children: BTreeMap::new(),
-            xml_base: xml_base_stack.last().cloned().unwrap_or_default(),
+            xml_base: inherited_base,
             xml_base_explicit: xml_base_explicit_stack.last().copied().unwrap_or(false),
-            xml_lang: xml_lang_stack.last().cloned().unwrap_or_default(),
+            xml_lang: inherited_lang,
         };
         stack.push(OpenFrame {
             namespace: namespace.clone(),

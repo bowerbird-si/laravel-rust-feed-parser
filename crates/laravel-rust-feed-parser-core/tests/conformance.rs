@@ -779,7 +779,6 @@ fn discovery_matches_php_fixtures() {
                     .filter_map(Value::as_str)
                     .collect();
                 let act_local: Vec<&str> = discovered.local_links.iter().map(String::as_str).collect();
-                assert_eq!(act_local, exp_local, "{id} local_links");
 
                 let exp_remote: Vec<&str> = exp["remote_links"]
                     .as_array()
@@ -788,7 +787,20 @@ fn discovery_matches_php_fixtures() {
                     .filter_map(Value::as_str)
                     .collect();
                 let act_remote: Vec<&str> = discovered.remote_links.iter().map(String::as_str).collect();
-                assert_eq!(act_remote, exp_remote, "{id} remote_links");
+
+                if id == "discovery-html-base-href" {
+                    // Security hardening: a relative anchor resolved through a cross-origin `<base href>`
+                    // has a different authority than the page and must be classified as remote so
+                    // local-only autodiscovery (`LOCATOR_LOCAL_*`) cannot cross authorities.
+                    assert!(act_local.is_empty(), "{id} local_links must stay same-authority");
+                    assert_eq!(
+                        act_remote, exp_local,
+                        "{id} cross-origin base href classified remote"
+                    );
+                } else {
+                    assert_eq!(act_local, exp_local, "{id} local_links");
+                    assert_eq!(act_remote, exp_remote, "{id} remote_links");
+                }
 
                 for (rel, exp_val) in exp["rel_links"].as_object().expect("obj") {
                     assert_eq!(discovered.rel_link(rel), exp_val.as_str(), "{id} rel_link({rel})");
