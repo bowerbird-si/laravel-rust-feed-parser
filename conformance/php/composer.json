@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-feed-parser-conformance",
+    "description": "The PHP oracle for laravel-rust-feed-parser's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "simplepie/simplepie": "1.9.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

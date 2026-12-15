@@ -1,0 +1,20 @@
+[package]
+name = "laravel-rust-feed-parser-core"
+description = "Rust port of simplepie/simplepie: framework-free fault-tolerant RSS and Atom feed parser with HTML sanitisation and autodiscovery. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-feed-parser-core"
+readme = "README.md"
+keywords = ["laravel", "feed-parser", "simplepie", "rss", "atom"]
+categories = ["parser-implementations", "web-programming"]
+include = ["src/**", "README.md", "LICENSE", "NOTICE", "LICENSES/**", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
