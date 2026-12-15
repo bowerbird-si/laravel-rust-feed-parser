@@ -3,7 +3,7 @@
 
 tagline = "Fault-tolerant RSS and Atom feed parser for Rust and Laravel for Rust."
 lead = "Rust port of simplepie/simplepie 1.9.0, verified against 94 PHP-generated fixtures. Parse RSS 0.9x/1.0/2.0 and Atom 0.3/1.0 feeds with Dublin Core, iTunes, Media RSS, GeoRSS, HTML sanitisation, autodiscovery, SSRF-safe fetching, and Laravel cache integration."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-feed-parser laravel-rust-feed-parser"
+install = "cargo add laravel-rust-feed-parser@0.1"
 
 [[feature]]
 title = "RSS and Atom with common namespaces"

@@ -9,16 +9,16 @@ Install `laravel-rust-feed-parser`, parse your first RSS or Atom feed with sanit
 
 ## Installation
 
-Add the adapter crate from Git while the package is pre-release:
+Add the adapter crate:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-feed-parser laravel-rust-feed-parser
+cargo add laravel-rust-feed-parser
 ```
 
 For offline parsing without Laravel for Rust or an HTTP client:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-feed-parser laravel-rust-feed-parser-core
+cargo add laravel-rust-feed-parser-core
 ```
 
 ## Parse a feed offline

@@ -6,6 +6,10 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
-- The package scaffold.
+- `laravel-rust-feed-parser-core`: framework-free Rust port of `simplepie/simplepie` 1.9.0 supporting RSS 0.9x/1.0/2.0 and Atom 0.3/1.0, Dublin Core, iTunes, Media RSS, GeoRSS, and `content:encoded`, with character-set detection (BOM, XML declaration, HTTP `Content-Type` RFC 3023), UTC date normalisation, WHATWG/RFC 3986 IRI resolution, HTML5 allowlist sanitisation (`html5ever`), HTML feed autodiscovery, bounded XML/HTML resource limits, and four `cargo-fuzz` targets.
+- `laravel-rust-feed-parser`: Laravel for Rust 0.3 adapter with `FeedParserConfig` (`FEED_PARSER_*`), `FeedParserServiceProvider`, `SafeHttpFetcher` (DNS-level SSRF IP blocking, explicit validated redirects, absolute per-hop and total timeouts, streaming response size caps), and `FeedReader` (autodiscovery, conditional 304 revalidation, `force_cache_fallback`, and policy-scoped Laravel cache store integration).
+- PHP 8.5 / SimplePie 1.9.0 conformance oracle generating 94 synthetic fixtures across 54 ability IDs (`parity.toml`), security threat model (`design/threat-model.md`), and full user documentation (`docs/`).
