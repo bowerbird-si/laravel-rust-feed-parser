@@ -27,7 +27,7 @@ count = 94
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
 # ---------------------------------------------------------------------------
@@ -583,8 +583,11 @@ tests = [
 [[ability]]
 id = "discovery.force_feed"
 upstream = "SimplePie::force_feed() bypassing content-type sniffing and autodiscovery"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::autodiscovery_finds_feed_from_html_and_force_feed_bypasses_sniffing",
+]
 
 # ---------------------------------------------------------------------------
 # HTTP fetching, caching, limits and legacy PHP APIs
@@ -593,8 +596,12 @@ core = false
 [[ability]]
 id = "fetch.http_client"
 upstream = "SimplePie HTTP client fetching, Accept/User-Agent headers, conditional 304, status_code() and permanent 301 tracking"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::fetches_feed_with_headers_and_caches_with_conditional_304_and_fallback",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::tracks_301_permanent_redirect_blocks_ssrf_redirects_and_caps_redirect_count",
+]
 
 [[ability]]
 id = "fetch.security_and_limits"
@@ -604,13 +611,20 @@ core = true
 tests = [
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::enforces_document_size_nesting_attributes_and_item_limits",
   "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::ssrf_policy_blocks_private_loopback_link_local_and_mapped_ips",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::tracks_301_permanent_redirect_blocks_ssrf_redirects_and_caps_redirect_count",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::real_tcp_enforces_ssrf_block_and_streaming_response_size_limit",
 ]
 
 [[ability]]
 id = "cache.feed_cache"
 upstream = "SimplePie feed and autodiscovery cache (enable_cache, cache_duration, autodiscovery_cache_duration, force_cache_fallback, Laravel cache store)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-feed-parser-core/tests/security_and_limits.rs::memory_feed_cache_round_trips_and_deletes",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::fetches_feed_with_headers_and_caches_with_conditional_304_and_fallback",
+  "crates/laravel-rust-feed-parser/tests/adapter.rs::autodiscovery_finds_feed_from_html_and_force_feed_bypasses_sniffing",
+]
 
 [[ability]]
 id = "cache.legacy_drivers"

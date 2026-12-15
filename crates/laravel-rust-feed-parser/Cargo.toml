@@ -15,6 +15,15 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust.workspace = true
+laravel-rust-feed-parser-core = { version = "0.1.0", path = "../laravel-rust-feed-parser-core" }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net", "time"] }
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [lints]
 workspace = true
