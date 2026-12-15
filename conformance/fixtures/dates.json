@@ -1,0 +1,178 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "date-w3cdtf-zulu",
+            "input": "2026-12-15T10:30:45Z",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-w3cdtf-plus-offset",
+            "input": "2026-12-15T12:30:45+02:00",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-w3cdtf-minus-offset",
+            "input": "2026-12-15T05:00:45-05:30",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-w3cdtf-fractional-round-down",
+            "input": "2026-12-15T10:30:45.4Z",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-w3cdtf-fractional-round-up",
+            "input": "2026-12-15T10:30:45.6Z",
+            "timestamp": 1797330646,
+            "utc": "2026-12-15T10:30:46Z"
+        },
+        {
+            "id": "date-w3cdtf-date-only",
+            "input": "2026-12-15",
+            "timestamp": 1797292800,
+            "utc": "2026-12-15T00:00:00Z"
+        },
+        {
+            "id": "date-w3cdtf-year-month",
+            "input": "2026-12",
+            "timestamp": 1796083200,
+            "utc": "2026-12-01T00:00:00Z"
+        },
+        {
+            "id": "date-w3cdtf-year-only",
+            "input": "2026",
+            "timestamp": 1767225600,
+            "utc": "2026-01-01T00:00:00Z"
+        },
+        {
+            "id": "date-w3cdtf-compact",
+            "input": "20261215T103045Z",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-w3cdtf-space-sep",
+            "input": "2026-12-15 10:30:45Z",
+            "timestamp": 1797330645,
+            "utc": "2026-12-15T10:30:45Z"
+        },
+        {
+            "id": "date-rfc2822-numeric-tz",
+            "input": "Tue, 15 Dec 2026 11:30:00 +0100",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-negative-tz",
+            "input": "Tue, 15 Dec 2026 03:30:00 -0700",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-named-gmt",
+            "input": "Tue, 15 Dec 2026 10:30:00 GMT",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-named-est",
+            "input": "Tue, 15 Dec 2026 05:30:00 EST",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-named-cest",
+            "input": "Mon, 15 Jun 2026 12:30:00 CEST",
+            "timestamp": 1781519400,
+            "utc": "2026-06-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-named-jst",
+            "input": "Tue, 15 Dec 2026 19:30:00 JST",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-unknown-tz",
+            "input": "Tue, 15 Dec 2026 10:30:00 ZZZ",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-comments",
+            "input": "Tue, 15 Dec 2026 10:30:00 +0000 (UTC (nested))",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-no-seconds",
+            "input": "Tue, 15 Dec 2026 10:30 +0000",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-2digit-year-2000s",
+            "input": "Tue, 15 Dec 26 10:30:00 GMT",
+            "timestamp": 1797330600,
+            "utc": "2026-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc2822-2digit-year-1900s",
+            "input": "Tue, 15 Dec 98 10:30:00 GMT",
+            "timestamp": 913717800,
+            "utc": "1998-12-15T10:30:00Z"
+        },
+        {
+            "id": "date-rfc850",
+            "input": "Sunday, 06-Nov-94 08:49:37 GMT",
+            "timestamp": 784111777,
+            "utc": "1994-11-06T08:49:37Z"
+        },
+        {
+            "id": "date-asctime",
+            "input": "Sun Nov  6 08:49:37 1994",
+            "timestamp": 784111777,
+            "utc": "1994-11-06T08:49:37Z"
+        },
+        {
+            "id": "date-dutch-month",
+            "input": "dinsdag, 15 mei 2026 10:30:00 +0200",
+            "timestamp": 1778833800,
+            "utc": "2026-05-15T08:30:00Z"
+        },
+        {
+            "id": "date-french-month",
+            "input": "mardi, 15 février 2026 10:30:00 +0100",
+            "timestamp": 1771147800,
+            "utc": "2026-02-15T09:30:00Z"
+        },
+        {
+            "id": "date-german-month",
+            "input": "Dienstag, 15 März 2026 10:30:00 +0100",
+            "timestamp": 1773567000,
+            "utc": "2026-03-15T09:30:00Z"
+        },
+        {
+            "id": "date-invalid",
+            "input": "not-a-valid-date-at-all",
+            "timestamp": null,
+            "utc": null
+        },
+        {
+            "id": "date-empty",
+            "input": "",
+            "timestamp": null,
+            "utc": null
+        }
+    ]
+}

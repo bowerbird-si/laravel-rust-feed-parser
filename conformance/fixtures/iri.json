@@ -1,0 +1,70 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "iri-relative-path",
+            "base": "https://example.com/blog/posts/index.html",
+            "relative": "article.html",
+            "result": "https://example.com/blog/posts/article.html"
+        },
+        {
+            "id": "iri-parent-dot-segments",
+            "base": "https://example.com/a/b/c/d.html",
+            "relative": "../../e/f.xml",
+            "result": "https://example.com/a/e/f.xml"
+        },
+        {
+            "id": "iri-rooted-path",
+            "base": "https://example.com/blog/posts/",
+            "relative": "/feed.xml",
+            "result": "https://example.com/feed.xml"
+        },
+        {
+            "id": "iri-query-only",
+            "base": "https://example.com/feed.xml?page=1",
+            "relative": "?page=2",
+            "result": "https://example.com/feed.xml?page=2"
+        },
+        {
+            "id": "iri-fragment-only",
+            "base": "https://example.com/post.html",
+            "relative": "#comments",
+            "result": "https://example.com/post.html#comments"
+        },
+        {
+            "id": "iri-scheme-relative",
+            "base": "https://example.com/page",
+            "relative": "//cdn.example.test/image.png",
+            "result": "https://cdn.example.test/image.png"
+        },
+        {
+            "id": "iri-empty-relative",
+            "base": "https://example.com/feed.xml?a=1#frag",
+            "relative": "",
+            "result": "https://example.com/feed.xml?a=1"
+        },
+        {
+            "id": "iri-absolute-override",
+            "base": "https://example.com/feed.xml",
+            "relative": "http://example.org/other.xml",
+            "result": "http://example.org/other.xml"
+        },
+        {
+            "id": "iri-default-port-http",
+            "base": "http://EXAMPLE.COM:80/a/b",
+            "relative": "c",
+            "result": "http://example.com/a/c"
+        },
+        {
+            "id": "iri-default-port-https",
+            "base": "https://EXAMPLE.COM:443/a/b",
+            "relative": "c",
+            "result": "https://example.com/a/c"
+        }
+    ]
+}

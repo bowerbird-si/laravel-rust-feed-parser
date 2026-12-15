@@ -1,0 +1,1679 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "feed-rss20-full",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Example RSS 2.0 Feed",
+            "description": "Synthetic <strong>RSS 2.0</strong> feed description.",
+            "permalink": "https://example.com/blog",
+            "links_alternate": [
+                "https://example.com/blog"
+            ],
+            "links_self": [
+                "https://example.com/rss.xml"
+            ],
+            "links_iana_alternate": [
+                "https://example.com/blog"
+            ],
+            "language": "en-US",
+            "copyright": "Copyright 2026 Example Corp",
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/blog",
+            "image": {
+                "title": "Example Logo",
+                "url": "https://example.com/logo.png",
+                "link": "https://example.com/",
+                "width": 120,
+                "height": 60
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [
+                {
+                    "term": "Technology",
+                    "scheme": "https://example.com/topics",
+                    "label": "Technology",
+                    "label_strict": null,
+                    "type": null
+                },
+                {
+                    "term": "News",
+                    "scheme": null,
+                    "label": "News",
+                    "label_strict": null,
+                    "type": null
+                }
+            ],
+            "item_quantity": 2,
+            "items": [
+                {
+                    "id": "https://example.com/blog/first",
+                    "id_hash": "1b59fd8b996f90bec883479dc911e451",
+                    "title": "First Post",
+                    "description": "<p>Summary of <em>first</em> post.</p>",
+                    "description_only": "<p>Summary of <em>first</em> post.</p>",
+                    "content": "<p>Full body with <a href=\"https://example.com/docs\">relative link</a> and .</p>",
+                    "content_only": "<p>Full body with <a href=\"https://example.com/docs\">relative link</a> and .</p>",
+                    "permalink": "https://example.com/blog/first",
+                    "links_alternate": [
+                        "https://example.com/blog/first"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797328800,
+                    "date_gmdate": "2026-12-15 10:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": null,
+                            "link": null,
+                            "email": "alice@example.com"
+                        },
+                        {
+                            "name": "Alice Example",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [
+                        {
+                            "term": "Rust",
+                            "scheme": "https://example.com/tags",
+                            "label": "Rust",
+                            "label_strict": null,
+                            "type": "category"
+                        }
+                    ],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/audio/ep1.mp3",
+                            "type": "audio/mpeg",
+                            "real_type": "audio/mpeg",
+                            "length": 1048576,
+                            "size": 1,
+                            "extension": "mp3",
+                            "handler": "mp3",
+                            "bitrate": null,
+                            "channels": null,
+                            "duration": null,
+                            "duration_formatted": null,
+                            "expression": "full",
+                            "framerate": null,
+                            "height": null,
+                            "width": null,
+                            "language": null,
+                            "medium": null,
+                            "player": null,
+                            "sampling_rate": null,
+                            "title": null,
+                            "description": null,
+                            "hashes": [],
+                            "keywords": [],
+                            "thumbnails": [],
+                            "captions": [],
+                            "categories": [],
+                            "copyright": null,
+                            "credits": [],
+                            "ratings": [],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": null,
+                                    "value": "default"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": null
+                },
+                {
+                    "id": "urn:example:post:2",
+                    "id_hash": "393ca19e3d64b3b9b43fd33fcc7d2936",
+                    "title": "Second Post",
+                    "description": "Plain summary only.",
+                    "description_only": "Plain summary only.",
+                    "content": "Plain summary only.",
+                    "content_only": null,
+                    "permalink": "https://example.com/media/ep2.ogg",
+                    "links_alternate": [],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797229800,
+                    "date_gmdate": "2026-12-14 06:30:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/media/ep2.ogg",
+                            "type": "audio/ogg",
+                            "real_type": "audio/ogg",
+                            "length": 2097152,
+                            "size": 2,
+                            "extension": "ogg",
+                            "handler": null,
+                            "bitrate": null,
+                            "channels": null,
+                            "duration": null,
+                            "duration_formatted": null,
+                            "expression": "full",
+                            "framerate": null,
+                            "height": null,
+                            "width": null,
+                            "language": null,
+                            "medium": null,
+                            "player": null,
+                            "sampling_rate": null,
+                            "title": null,
+                            "description": null,
+                            "hashes": [],
+                            "keywords": [],
+                            "thumbnails": [],
+                            "captions": [],
+                            "categories": [],
+                            "copyright": null,
+                            "credits": [],
+                            "ratings": [],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": null,
+                                    "value": "default"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": null
+                }
+            ],
+            "raw_tags": [
+                {
+                    "scope": "channel",
+                    "namespace": "",
+                    "tag": "language",
+                    "count": 1,
+                    "first_data": "en-US"
+                },
+                {
+                    "scope": "image",
+                    "namespace": "",
+                    "tag": "url",
+                    "count": 1,
+                    "first_data": "https://example.com/logo.png"
+                },
+                {
+                    "scope": "item0",
+                    "namespace": "http://purl.org/rss/1.0/modules/content/",
+                    "tag": "encoded",
+                    "count": 1,
+                    "first_data": "<p>Full body with <a href=\"/docs\">relative link</a> and <script>alert(1)</script>.</p>"
+                }
+            ]
+        },
+        {
+            "id": "feed-rss20-image-default-dimensions",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Defaults",
+            "description": "Desc",
+            "permalink": "https://example.com/",
+            "links_alternate": [
+                "https://example.com/"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/",
+            "image": {
+                "title": "Img",
+                "url": "https://example.com/img.png",
+                "link": null,
+                "width": 88,
+                "height": 31
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 0,
+            "items": [],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss10-rdf",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 64,
+            "title": "Example RSS 1.0",
+            "description": "RSS 1.0 RDF feed",
+            "permalink": "https://example.com/rdf",
+            "links_alternate": [
+                "https://example.com/rdf"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/rdf"
+            ],
+            "language": "en",
+            "copyright": "CC0 Example",
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/rdf",
+            "image": {
+                "title": "RDF Logo",
+                "url": "https://example.com/rdf-logo.png",
+                "link": "https://example.com/rdf",
+                "width": null,
+                "height": null
+            },
+            "authors": [
+                {
+                    "name": "Jane Van Placeholder",
+                    "link": null,
+                    "email": null
+                }
+            ],
+            "contributors": [],
+            "categories": [
+                {
+                    "term": "Syndication",
+                    "scheme": null,
+                    "label": "Syndication",
+                    "label_strict": null,
+                    "type": null
+                }
+            ],
+            "item_quantity": 2,
+            "items": [
+                {
+                    "id": "https://example.com/rdf/item-1",
+                    "id_hash": "af1ba9fa5e6c728ad508dd8b0c82b698",
+                    "title": "RDF Item One",
+                    "description": "RDF summary text",
+                    "description_only": "RDF summary text",
+                    "content": "<p>RDF full content</p>",
+                    "content_only": "<p>RDF full content</p>",
+                    "permalink": "https://example.com/rdf/item-1",
+                    "links_alternate": [
+                        "https://example.com/rdf/item-1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1796904000,
+                    "date_gmdate": "2026-12-10 12:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": "Bob Example",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [
+                        {
+                            "term": "RDF",
+                            "scheme": null,
+                            "label": "RDF",
+                            "label_strict": null,
+                            "type": "subject"
+                        }
+                    ],
+                    "copyright": "Public Domain",
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                },
+                {
+                    "id": "urn:example:dc:2",
+                    "id_hash": "6d248c6977e78b00ad4498b71c87a259",
+                    "title": "DC Title Fallback",
+                    "description": "DC Description",
+                    "description_only": "DC Description",
+                    "content": "DC Description",
+                    "content_only": null,
+                    "permalink": null,
+                    "links_alternate": [],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1796774400,
+                    "date_gmdate": "2026-12-09 00:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": "Jane Van Placeholder",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss090-rdf",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 1,
+            "title": "RSS 0.90 Channel",
+            "description": "Legacy Netscape RDF",
+            "permalink": "https://example.com/090",
+            "links_alternate": [
+                "https://example.com/090"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/090"
+            ],
+            "language": "",
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/090",
+            "image": {
+                "title": "090 Logo",
+                "url": "https://example.com/090.gif",
+                "link": "https://example.com/090",
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "30952f469b70d392afb58eef59ca91fe",
+                    "id_hash": "30952f469b70d392afb58eef59ca91fe",
+                    "title": "Legacy Item",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/090/1",
+                    "links_alternate": [
+                        "https://example.com/090/1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss091-netscape",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 6,
+            "title": "RSS 0.91 Netscape",
+            "description": "Netscape 0.91",
+            "permalink": "https://example.com/091n",
+            "links_alternate": [
+                "https://example.com/091n"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/091n"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/091n",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "4a93a29b61f3d114b8a8187be0a96eab",
+                    "id_hash": "4a93a29b61f3d114b8a8187be0a96eab",
+                    "title": "Item N",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/091n/1",
+                    "links_alternate": [
+                        "https://example.com/091n/1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss092",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 8,
+            "title": "RSS 0.92 Feed",
+            "description": "RSS 0.92",
+            "permalink": "https://example.com/092",
+            "links_alternate": [
+                "https://example.com/092"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/092"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/092",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "0aee430636afc6aa52a6a2672c4dade9",
+                    "id_hash": "0aee430636afc6aa52a6a2672c4dade9",
+                    "title": "Item 92",
+                    "description": "Desc 92",
+                    "description_only": "Desc 92",
+                    "content": "Desc 92",
+                    "content_only": null,
+                    "permalink": null,
+                    "links_alternate": [],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss093",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 16,
+            "title": "RSS 0.93 Feed",
+            "description": "RSS 0.93",
+            "permalink": "https://example.com/093",
+            "links_alternate": [
+                "https://example.com/093"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/093"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/093",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 0,
+            "items": [],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-rss094",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 32,
+            "title": "RSS 0.94 Feed",
+            "description": "RSS 0.94",
+            "permalink": "https://example.com/094",
+            "links_alternate": [
+                "https://example.com/094"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/094"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/094",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 0,
+            "items": [],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-atom10-full",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 512,
+            "title": "Example Atom 1.0 Feed",
+            "description": "<p>Atom <em>subtitle</em></p>",
+            "permalink": "https://example.com/atom/index.html",
+            "links_alternate": [
+                "https://example.com/atom/index.html"
+            ],
+            "links_self": [
+                "https://example.com/atom/feed.atom"
+            ],
+            "links_iana_alternate": [
+                "https://example.com/atom/index.html"
+            ],
+            "language": "en-GB",
+            "copyright": "Copyright 2026 Example Org",
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/atom/index.html",
+            "image": {
+                "title": null,
+                "url": "https://example.com/atom/images/logo.svg",
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [
+                {
+                    "name": "Alice Example",
+                    "link": "https://example.com/atom/authors/alice",
+                    "email": "alice@example.com"
+                }
+            ],
+            "contributors": [
+                {
+                    "name": "Bob Example",
+                    "link": "https://example.org/bob",
+                    "email": null
+                }
+            ],
+            "categories": [
+                {
+                    "term": "tech",
+                    "scheme": "https://example.com/cat",
+                    "label": "Technology",
+                    "label_strict": "Technology",
+                    "type": null
+                }
+            ],
+            "item_quantity": 2,
+            "items": [
+                {
+                    "id": "urn:example:atom:entry:1",
+                    "id_hash": "24e5349c7dd7d71aa93b1517a5fb3d36",
+                    "title": "XHTML <em>Title</em>",
+                    "description": "Short summary &amp; notes",
+                    "description_only": "Short summary &amp; notes",
+                    "content": "<p>Body with <a href=\"https://example.com/atom/nested/page\">link</a>.</p>",
+                    "content_only": "<p>Body with <a href=\"https://example.com/atom/nested/page\">link</a>.</p>",
+                    "permalink": "https://example.com/atom/entries/one",
+                    "links_alternate": [
+                        "https://example.com/atom/entries/one"
+                    ],
+                    "links_enclosure": [
+                        "https://example.com/atom/files/report.pdf"
+                    ],
+                    "links_related": [
+                        "https://example.test/ref"
+                    ],
+                    "date_timestamp": 1797325200,
+                    "date_gmdate": "2026-12-15 09:00:00",
+                    "updated_timestamp": 1797330600,
+                    "updated_gmdate": "2026-12-15 10:30:00",
+                    "authors": [
+                        {
+                            "name": "Source Author",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [
+                        {
+                            "name": "Jane Van Placeholder",
+                            "link": null,
+                            "email": "jane@example.test"
+                        }
+                    ],
+                    "categories": [
+                        {
+                            "term": "rust",
+                            "scheme": null,
+                            "label": "Rust Lang",
+                            "label_strict": "Rust Lang",
+                            "type": "category"
+                        }
+                    ],
+                    "copyright": "Entry Rights",
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/atom/files/report.pdf",
+                            "type": "application/pdf",
+                            "real_type": "application/pdf",
+                            "length": 524288,
+                            "size": 0.5,
+                            "extension": "pdf",
+                            "handler": null,
+                            "bitrate": null,
+                            "channels": null,
+                            "duration": null,
+                            "duration_formatted": null,
+                            "expression": "full",
+                            "framerate": null,
+                            "height": null,
+                            "width": null,
+                            "language": null,
+                            "medium": null,
+                            "player": null,
+                            "sampling_rate": null,
+                            "title": "Report PDF",
+                            "description": null,
+                            "hashes": [],
+                            "keywords": [],
+                            "thumbnails": [],
+                            "captions": [],
+                            "categories": [],
+                            "copyright": null,
+                            "credits": [],
+                            "ratings": [],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": null,
+                                    "value": "default"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": {
+                        "title": "Origin Feed",
+                        "description": "Origin subtitle",
+                        "permalink": "https://source.example.test/",
+                        "links_alternate": [
+                            "https://source.example.test/"
+                        ],
+                        "authors": [
+                            {
+                                "name": "Source Author",
+                                "link": null,
+                                "email": null
+                            }
+                        ],
+                        "contributors": [],
+                        "categories": [],
+                        "copyright": "Source Copyright",
+                        "language": "en-GB",
+                        "latitude": null,
+                        "longitude": null,
+                        "image_url": "https://source.example.test/logo.png"
+                    }
+                },
+                {
+                    "id": "urn:example:atom:entry:2",
+                    "id_hash": "cfb924914d5fc71d2afb7f80c7306fd8",
+                    "title": "Fallback Author Entry",
+                    "description": "<p>Only content, no summary.</p>",
+                    "description_only": null,
+                    "content": "<p>Only content, no summary.</p>",
+                    "content_only": "<p>Only content, no summary.</p>",
+                    "permalink": "https://example.com/atom/entries/two",
+                    "links_alternate": [
+                        "https://example.com/atom/entries/two"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797260400,
+                    "date_gmdate": "2026-12-14 15:00:00",
+                    "updated_timestamp": 1797260400,
+                    "updated_gmdate": "2026-12-14 15:00:00",
+                    "authors": [
+                        {
+                            "name": "Alice Example",
+                            "link": "https://example.com/atom/authors/alice",
+                            "email": "alice@example.com"
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": [
+                {
+                    "scope": "feed",
+                    "namespace": "http://www.w3.org/2005/Atom",
+                    "tag": "id",
+                    "count": 1,
+                    "first_data": "urn:example:atom:feed"
+                },
+                {
+                    "scope": "item0",
+                    "namespace": "http://www.w3.org/2005/Atom",
+                    "tag": "published",
+                    "count": 1,
+                    "first_data": "2026-12-15T09:00:00Z"
+                }
+            ]
+        },
+        {
+            "id": "feed-atom03",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 256,
+            "title": "Example Atom 0.3",
+            "description": "Tagline &lt;b&gt;bold&lt;/b&gt;",
+            "permalink": "https://example.com/a03",
+            "links_alternate": [
+                "https://example.com/a03"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/a03"
+            ],
+            "language": "fr",
+            "copyright": "Copyright 2026 Atom03",
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/a03",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [
+                {
+                    "name": "Alice Atom03",
+                    "link": "https://example.com/alice",
+                    "email": "alice@example.test"
+                }
+            ],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "urn:example:a03:1",
+                    "id_hash": "497bbc64206464e283d4b2455b7450a6",
+                    "title": "Entry &amp; One",
+                    "description": "Atom 0.3 summary",
+                    "description_only": "Atom 0.3 summary",
+                    "content": "<p>Base64 content</p>",
+                    "content_only": "<p>Base64 content</p>",
+                    "permalink": "https://example.com/a03/1",
+                    "links_alternate": [
+                        "https://example.com/a03/1"
+                    ],
+                    "links_enclosure": [
+                        "https://example.com/a03/clip.mp3"
+                    ],
+                    "links_related": [],
+                    "date_timestamp": 1797062400,
+                    "date_gmdate": "2026-12-12 08:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": "Alice Atom03",
+                            "link": "https://example.com/alice",
+                            "email": "alice@example.test"
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/a03/clip.mp3",
+                            "type": "audio/mpeg",
+                            "real_type": "audio/mpeg",
+                            "length": 65536,
+                            "size": 0.06,
+                            "extension": "mp3",
+                            "handler": "mp3",
+                            "bitrate": null,
+                            "channels": null,
+                            "duration": null,
+                            "duration_formatted": null,
+                            "expression": "full",
+                            "framerate": null,
+                            "height": null,
+                            "width": null,
+                            "language": null,
+                            "medium": null,
+                            "player": null,
+                            "sampling_rate": null,
+                            "title": null,
+                            "description": null,
+                            "hashes": [],
+                            "keywords": [],
+                            "thumbnails": [],
+                            "captions": [],
+                            "categories": [],
+                            "copyright": null,
+                            "credits": [],
+                            "ratings": [],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": null,
+                                    "value": "default"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-namespaces-itunes-mediarss-geo",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Podcast &amp; Media Feed",
+            "description": "Podcast summary text",
+            "permalink": "https://example.com/podcast",
+            "links_alternate": [
+                "https://example.com/podcast"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/podcast"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": 51.2194,
+            "longitude": 4.4025,
+            "base": "https://example.com/podcast",
+            "image": {
+                "title": null,
+                "url": "https://example.com/cover.jpg",
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [
+                {
+                    "name": "Host Example",
+                    "link": null,
+                    "email": null
+                }
+            ],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 2,
+            "items": [
+                {
+                    "id": "6ed95251a2355c7e91242a9182d0a689",
+                    "id_hash": "6ed95251a2355c7e91242a9182d0a689",
+                    "title": "Episode 1",
+                    "description": "Episode one subtitle",
+                    "description_only": "Episode one subtitle",
+                    "content": "Episode one subtitle",
+                    "content_only": null,
+                    "permalink": "https://example.com/podcast/ep1",
+                    "links_alternate": [
+                        "https://example.com/podcast/ep1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797325200,
+                    "date_gmdate": "2026-12-15 09:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": "Host Example",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": 50.8503,
+                    "longitude": 4.3517,
+                    "thumbnail": {
+                        "url": "https://example.com/thumbs/ep1.jpg",
+                        "width": "320",
+                        "height": "180"
+                    },
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/video/ep1.mp4",
+                            "type": "video/mp4",
+                            "real_type": "video/mp4",
+                            "length": 5242880,
+                            "size": 5,
+                            "extension": "mp4",
+                            "handler": "quicktime",
+                            "bitrate": "1200",
+                            "channels": 2,
+                            "duration": 3723,
+                            "duration_formatted": "1:02:03",
+                            "expression": "full",
+                            "framerate": "30",
+                            "height": "720",
+                            "width": "1280",
+                            "language": "en",
+                            "medium": "video",
+                            "player": "https://example.com/player/ep1",
+                            "sampling_rate": "44.1",
+                            "title": "Group Video Title",
+                            "description": "Group description",
+                            "hashes": [
+                                "sha-1:deadbeef0123456789"
+                            ],
+                            "keywords": [
+                                "podcast",
+                                "rust",
+                                "feeds"
+                            ],
+                            "thumbnails": [
+                                "https://example.com/thumbs/ep1.jpg"
+                            ],
+                            "captions": [
+                                {
+                                    "type": "plain",
+                                    "language": "en",
+                                    "start_time": "00:00:01",
+                                    "end_time": "00:00:05",
+                                    "text": "Hello captions"
+                                }
+                            ],
+                            "categories": [
+                                {
+                                    "term": "tech/dev",
+                                    "scheme": "http://search.yahoo.com/mrss/category_schema",
+                                    "label": "Tech",
+                                    "label_strict": "Tech",
+                                    "type": null
+                                },
+                                {
+                                    "term": null,
+                                    "scheme": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+                                    "label": "Technology",
+                                    "label_strict": "Technology",
+                                    "type": null
+                                },
+                                {
+                                    "term": null,
+                                    "scheme": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+                                    "label": "Software",
+                                    "label_strict": "Software",
+                                    "type": null
+                                }
+                            ],
+                            "copyright": {
+                                "url": "https://example.com/license",
+                                "attribution": "Example Media"
+                            },
+                            "credits": [
+                                {
+                                    "role": "producer",
+                                    "scheme": "urn:ebu",
+                                    "name": "Jane Van Placeholder"
+                                }
+                            ],
+                            "ratings": [
+                                {
+                                    "scheme": "urn:mpaa",
+                                    "value": "pg"
+                                }
+                            ],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": "country",
+                                    "value": "be nl"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": null
+                },
+                {
+                    "id": "9c88ea95a88dfa6f06822c6b9e0a11ca",
+                    "id_hash": "9c88ea95a88dfa6f06822c6b9e0a11ca",
+                    "title": "Episode 2 Typo MRSS",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/audio/ep2.mp3",
+                    "links_alternate": [],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797238800,
+                    "date_gmdate": "2026-12-14 09:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [
+                        {
+                            "name": "Host Example",
+                            "link": null,
+                            "email": null
+                        }
+                    ],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": -33.8688,
+                    "longitude": 151.2093,
+                    "thumbnail": null,
+                    "enclosures": [
+                        {
+                            "link": "https://example.com/audio/ep2.mp3",
+                            "type": "audio/mpeg",
+                            "real_type": "audio/mpeg",
+                            "length": 1000000,
+                            "size": 0.95,
+                            "extension": "mp3",
+                            "handler": "mp3",
+                            "bitrate": null,
+                            "channels": null,
+                            "duration": 754,
+                            "duration_formatted": "12:34",
+                            "expression": "full",
+                            "framerate": null,
+                            "height": null,
+                            "width": null,
+                            "language": null,
+                            "medium": null,
+                            "player": null,
+                            "sampling_rate": null,
+                            "title": null,
+                            "description": null,
+                            "hashes": [],
+                            "keywords": [
+                                "podcast",
+                                "rust",
+                                "feeds"
+                            ],
+                            "thumbnails": [],
+                            "captions": [],
+                            "categories": [
+                                {
+                                    "term": null,
+                                    "scheme": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+                                    "label": "Technology",
+                                    "label_strict": "Technology",
+                                    "type": null
+                                },
+                                {
+                                    "term": null,
+                                    "scheme": "http://www.itunes.com/dtds/podcast-1.0.dtd",
+                                    "label": "Software",
+                                    "label_strict": "Software",
+                                    "type": null
+                                }
+                            ],
+                            "copyright": null,
+                            "credits": [],
+                            "ratings": [
+                                {
+                                    "scheme": "urn:itunes",
+                                    "value": "no"
+                                }
+                            ],
+                            "restrictions": [
+                                {
+                                    "relationship": "allow",
+                                    "type": null,
+                                    "value": "default"
+                                }
+                            ]
+                        }
+                    ],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-ordering-dateless-and-slice",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Ordering",
+            "description": null,
+            "permalink": "https://example.com/",
+            "links_alternate": [
+                "https://example.com/"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 3,
+            "items": [
+                {
+                    "id": "2",
+                    "id_hash": "a7f064c080fb67c6f10e4918014a04e6",
+                    "title": "NoDate",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/2",
+                    "links_alternate": [
+                        "https://example.com/2"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                },
+                {
+                    "id": "3",
+                    "id_hash": "66e0e47de09202bc90f040990ecc9177",
+                    "title": "New",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/3",
+                    "links_alternate": [
+                        "https://example.com/3"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797292800,
+                    "date_gmdate": "2026-12-15 00:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                },
+                {
+                    "id": "1",
+                    "id_hash": "0ddb2d30b36d9e452381c0d84787c0f7",
+                    "title": "Old",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/1",
+                    "links_alternate": [
+                        "https://example.com/1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1796083200,
+                    "date_gmdate": "2026-12-01 00:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-ordering-disabled",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Unordered",
+            "description": null,
+            "permalink": "https://example.com/",
+            "links_alternate": [
+                "https://example.com/"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 3,
+            "items": [
+                {
+                    "id": "2",
+                    "id_hash": "4f11957a8a8d01ecfdc299a1764a1d95",
+                    "title": "Second",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "https://example.com/2",
+                    "links_alternate": [
+                        "https://example.com/2"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797292800,
+                    "date_gmdate": "2026-12-15 00:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-item-id-hash-fallback",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "NoGuid",
+            "description": null,
+            "permalink": "https://example.com/",
+            "links_alternate": [
+                "https://example.com/"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "3a2f0af1d49eb7ba6f21877f1069b648",
+                    "id_hash": "3a2f0af1d49eb7ba6f21877f1069b648",
+                    "title": "Generated ID Item",
+                    "description": "Hello hash",
+                    "description_only": "Hello hash",
+                    "content": "Hello hash",
+                    "content_only": null,
+                    "permalink": "https://example.com/post/hash",
+                    "links_alternate": [
+                        "https://example.com/post/hash"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-html-entities-in-xml",
+            "kind": "single",
+            "ok": true,
+            "has_error": false,
+            "type": 128,
+            "title": "Café — News ©",
+            "description": null,
+            "permalink": "https://example.com/",
+            "links_alternate": [
+                "https://example.com/"
+            ],
+            "links_self": [],
+            "links_iana_alternate": [
+                "https://example.com/"
+            ],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "https://example.com/",
+            "image": {
+                "title": null,
+                "url": null,
+                "link": null,
+                "width": null,
+                "height": null
+            },
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 1,
+            "items": [
+                {
+                    "id": "f809ec9630c80fe2e1e22cd0f0fa835d",
+                    "id_hash": "f809ec9630c80fe2e1e22cd0f0fa835d",
+                    "title": "Item   One",
+                    "description": "Price €10 &amp; “more”",
+                    "description_only": "Price €10 &amp; “more”",
+                    "content": "Price €10 &amp; “more”",
+                    "content_only": null,
+                    "permalink": null,
+                    "links_alternate": [],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": null,
+                    "date_gmdate": null,
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-fault-unknown-root",
+            "kind": "single",
+            "ok": false,
+            "has_error": true,
+            "type": 0,
+            "title": null,
+            "description": null,
+            "permalink": null,
+            "links_alternate": [],
+            "links_self": [],
+            "links_iana_alternate": [],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "",
+            "image": null,
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 0,
+            "items": [],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-fault-malformed-xml",
+            "kind": "single",
+            "ok": false,
+            "has_error": true,
+            "type": 0,
+            "title": null,
+            "description": null,
+            "permalink": null,
+            "links_alternate": [],
+            "links_self": [],
+            "links_iana_alternate": [],
+            "language": null,
+            "copyright": null,
+            "latitude": null,
+            "longitude": null,
+            "base": "",
+            "image": null,
+            "authors": [],
+            "contributors": [],
+            "categories": [],
+            "item_quantity": 0,
+            "items": [],
+            "raw_tags": []
+        },
+        {
+            "id": "feed-merge-items",
+            "kind": "merge",
+            "items": [
+                {
+                    "id": "a1",
+                    "id_hash": "187cc735f3b2412e646ccf7cb69fd3d2",
+                    "title": "A-New",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "a1",
+                    "links_alternate": [
+                        "a1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797336000,
+                    "date_gmdate": "2026-12-15 12:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                },
+                {
+                    "id": "b1",
+                    "id_hash": "91920938d6c521441dfa8e1f008777ae",
+                    "title": "B-Mid",
+                    "description": null,
+                    "description_only": null,
+                    "content": null,
+                    "content_only": null,
+                    "permalink": "b1",
+                    "links_alternate": [
+                        "b1"
+                    ],
+                    "links_enclosure": [],
+                    "links_related": [],
+                    "date_timestamp": 1797328800,
+                    "date_gmdate": "2026-12-15 10:00:00",
+                    "updated_timestamp": null,
+                    "updated_gmdate": null,
+                    "authors": [],
+                    "contributors": [],
+                    "categories": [],
+                    "copyright": null,
+                    "latitude": null,
+                    "longitude": null,
+                    "thumbnail": null,
+                    "enclosures": [],
+                    "source": null
+                }
+            ]
+        }
+    ]
+}

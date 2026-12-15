@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "id": "iri-relative-path", "base": "https://example.com/blog/posts/index.html", "relative": "article.html" },
+    { "id": "iri-parent-dot-segments", "base": "https://example.com/a/b/c/d.html", "relative": "../../e/f.xml" },
+    { "id": "iri-rooted-path", "base": "https://example.com/blog/posts/", "relative": "/feed.xml" },
+    { "id": "iri-query-only", "base": "https://example.com/feed.xml?page=1", "relative": "?page=2" },
+    { "id": "iri-fragment-only", "base": "https://example.com/post.html", "relative": "#comments" },
+    { "id": "iri-scheme-relative", "base": "https://example.com/page", "relative": "//cdn.example.test/image.png" },
+    { "id": "iri-empty-relative", "base": "https://example.com/feed.xml?a=1#frag", "relative": "" },
+    { "id": "iri-absolute-override", "base": "https://example.com/feed.xml", "relative": "http://example.org/other.xml" },
+    { "id": "iri-default-port-http", "base": "http://EXAMPLE.COM:80/a/b", "relative": "c" },
+    { "id": "iri-default-port-https", "base": "https://EXAMPLE.COM:443/a/b", "relative": "c" }
+  ]
+}

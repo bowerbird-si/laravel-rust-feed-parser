@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "id": "sanitize-text-escaping",
+      "construct": "text",
+      "input": "  AT&T <script> \"quoted\" 'single'  "
+    },
+    {
+      "id": "sanitize-html-strip-dangerous-tags",
+      "construct": "html",
+      "input": "<p>Hello <strong>world</strong></p><script>alert(1)</script><style>body{color:red}</style><font color=\"red\">legacy</font><form action=\"/x\"><input type=\"text\">keep text</form>"
+    },
+    {
+      "id": "sanitize-html-encode-instead-of-strip",
+      "construct": "html",
+      "encode_instead_of_strip": true,
+      "input": "<p>Hi</p><font size=\"3\">text</font><script>bad()</script>"
+    },
+    {
+      "id": "sanitize-html-strip-default-attributes",
+      "construct": "html",
+      "input": "<a href=\"https://example.com\" onclick=\"evil()\" onmouseover=\"bad()\" style=\"color:red\" id=\"x1\">Link</a><img src=\"https://example.com/a.png\" onerror=\"xss()\" lowsrc=\"x\">"
+    },
+    {
+      "id": "sanitize-html-rename-attributes",
+      "construct": "html",
+      "rename_attributes": ["class"],
+      "input": "<p class=\"lead\">Body</p>"
+    },
+    {
+      "id": "sanitize-html-add-attributes",
+      "construct": "html",
+      "strip_htmltags": ["script", "style"],
+      "input": "<audio src=\"https://example.com/a.mp3\"></audio><video src=\"https://example.com/v.mp4\"></video><iframe src=\"https://example.com/embed\"></iframe>"
+    },
+    {
+      "id": "sanitize-html-strip-comments-true",
+      "construct": "html",
+      "strip_comments": true,
+      "input": "<p>Before<!-- secret -->After</p>"
+    },
+    {
+      "id": "sanitize-html-strip-comments-false",
+      "construct": "html",
+      "strip_comments": false,
+      "input": "<p>Before<!-- note -->After</p>"
+    },
+    {
+      "id": "sanitize-html-keep-div",
+      "construct": "html",
+      "remove_div": false,
+      "input": "<p>Inside</p>"
+    },
+    {
+      "id": "sanitize-html-resolve-relative-urls",
+      "construct": "html",
+      "base": "https://example.com/blog/2026/",
+      "input": "<p><a href=\"post.html\">Post</a><img src=\"../img/pic.png\" alt=\"Pic\"><blockquote cite=\"/quote\">Q</blockquote><video poster=\"thumb.jpg\" src=\"clip.mp4\"><source src=\"clip.webm\"></video></p>"
+    },
+    {
+      "id": "sanitize-html-https-domains",
+      "construct": "html",
+      "base": "http://example.com/",
+      "https_domains": ["example.com", "media.example.test"],
+      "input": "<p><a href=\"http://example.com/a\">A</a><a href=\"http://sub.example.com/b\">B</a><a href=\"http://example.org/c\">C</a><img src=\"http://cdn.media.example.test/x.png\"></p>"
+    },
+    {
+      "id": "sanitize-xhtml-construct",
+      "construct": "xhtml",
+      "base": "https://example.com/feed/",
+      "input": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>XHTML <a href=\"item\">link</a></p></div>"
+    },
+    {
+      "id": "sanitize-base64-html",
+      "construct": "base64_html",
+      "input": "PHA+QmFzZTY0IDxlbT5IVE1MPC9lbT48L3A+"
+    },
+    {
+      "id": "sanitize-maybe-html-plain",
+      "construct": "maybe_html",
+      "input": "2 < 3 and 5 > 4"
+    },
+    {
+      "id": "sanitize-maybe-html-markup",
+      "construct": "maybe_html",
+      "input": "Hello &amp; <em>world</em>"
+    },
+    {
+      "id": "sanitize-iri-absolutize",
+      "construct": "iri",
+      "base": "https://example.com/feeds/rss.xml",
+      "input": "../articles/post?a=1&b=2"
+    }
+  ]
+}

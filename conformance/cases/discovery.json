@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "id": "sniffer-html-with-rss-root",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/html; charset=utf-8" },
+      "body": "  <?xml version=\"1.0\"?><!-- comment --><rss version=\"2.0\"><channel></channel></rss>"
+    },
+    {
+      "id": "sniffer-html-with-rdf-root",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/html" },
+      "body": "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"></rdf:RDF>"
+    },
+    {
+      "id": "sniffer-html-with-atom-root",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/html" },
+      "body": "\n<feed xmlns=\"http://www.w3.org/2005/Atom\"></feed>"
+    },
+    {
+      "id": "sniffer-real-html",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/html; charset=utf-8" },
+      "body": "<!doctype html><html><head><title>Site</title></head><body>Hi</body></html>"
+    },
+    {
+      "id": "sniffer-rss-xml-header",
+      "kind": "sniffer",
+      "headers": { "content-type": "application/rss+xml; charset=utf-8" },
+      "body": "<rss version=\"2.0\"/>"
+    },
+    {
+      "id": "sniffer-atom-xml-header",
+      "kind": "sniffer",
+      "headers": { "content-type": "application/atom+xml" },
+      "body": "<feed/>"
+    },
+    {
+      "id": "sniffer-plain-text",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/plain" },
+      "body": "Hello plain text"
+    },
+    {
+      "id": "sniffer-plain-binary",
+      "kind": "sniffer",
+      "headers": { "content-type": "text/plain" },
+      "body_base64": "AQIDBAU="
+    },
+    {
+      "id": "sniffer-unknown-html",
+      "kind": "sniffer",
+      "headers": { "content-type": "unknown/unknown" },
+      "body": "  <!DOCTYPE html><html></html>"
+    },
+    {
+      "id": "sniffer-unknown-pdf",
+      "kind": "sniffer",
+      "headers": {},
+      "body": "%PDF-1.7\n..."
+    },
+    {
+      "id": "discovery-html-link-elements",
+      "kind": "html_links",
+      "url": "https://example.com/blog/index.html",
+      "html": "<!doctype html><html><head>\n<link rel=\"alternate\" type=\"application/rss+xml\" href=\"/rss.xml\" title=\"RSS\">\n<link rel=\"alternate\" type=\"application/atom+xml; charset=utf-8\" href=\"atom.xml\" title=\"Atom\">\n<link rel=\"alternate stylesheet\" type=\"text/html\" href=\"/alt.css\">\n<link rel=\"feed\" href=\"https://example.com/custom-feed\">\n<link rel=\"hub\" href=\"https://hub.example.test/\">\n<link rel=\"self\" href=\"https://example.com/blog/index.html\">\n</head><body>\n<a href=\"/extra/news.rss\">Local ext</a>\n<a href=\"/my-feed-endpoint\">Local body</a>\n<a href=\"https://feeds.example.org/podcast.xml\">Remote ext</a>\n<a href=\"https://other.example.test/subscribe-rss\">Remote body</a>\n</body></html>",
+      "rel_links": ["hub", "self", "missing"]
+    },
+    {
+      "id": "discovery-html-base-href",
+      "kind": "html_links",
+      "url": "https://example.com/section/page.html",
+      "html": "<!doctype html><html><head>\n<link rel=\"alternate\" type=\"application/rss+xml\" href=\"before-base.xml\">\n<base href=\"https://cdn.example.test/sub/\">\n<link rel=\"alternate\" type=\"application/atom+xml\" href=\"after-base.xml\">\n</head><body>\n<a href=\"local.rss\">After base</a>\n</body></html>",
+      "rel_links": ["alternate"]
+    }
+  ]
+}

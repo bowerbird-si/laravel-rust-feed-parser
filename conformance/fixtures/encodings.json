@@ -1,0 +1,114 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "enc-utf8-plain",
+            "detected_encodings": [
+                "UTF-8",
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "Café UTF-8",
+            "item_title": "Résumé",
+            "item_description": "Naïve"
+        },
+        {
+            "id": "enc-utf8-bom",
+            "detected_encodings": [
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "Café UTF-8",
+            "item_title": "Résumé",
+            "item_description": "Naïve"
+        },
+        {
+            "id": "enc-iso-8859-1",
+            "detected_encodings": [
+                "ISO-8859-1",
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "Café Latin-1",
+            "item_title": "Über",
+            "item_description": "Crème"
+        },
+        {
+            "id": "enc-windows-1252",
+            "detected_encodings": [
+                "windows-1252",
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "Price €10 — Quote",
+            "item_title": "“Smart”",
+            "item_description": "Test – dash"
+        },
+        {
+            "id": "enc-us-ascii",
+            "detected_encodings": [
+                "US-ASCII",
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "ASCII Feed",
+            "item_title": "Plain",
+            "item_description": "Hello"
+        },
+        {
+            "id": "enc-utf16be-bom",
+            "detected_encodings": [
+                "UTF-16BE"
+            ],
+            "ok": true,
+            "title": "UTF-16 Café",
+            "item_title": "Item 16",
+            "item_description": "Body"
+        },
+        {
+            "id": "enc-utf16le-bom",
+            "detected_encodings": [
+                "UTF-16LE"
+            ],
+            "ok": true,
+            "title": "UTF-16 Café",
+            "item_title": "Item 16",
+            "item_description": "Body"
+        },
+        {
+            "id": "enc-utf32be-bom",
+            "detected_encodings": [
+                "UTF-32BE"
+            ],
+            "ok": true,
+            "title": "UTF-32 Café",
+            "item_title": "Item 32",
+            "item_description": "Body"
+        },
+        {
+            "id": "enc-utf32le-bom",
+            "detected_encodings": [
+                "UTF-32LE"
+            ],
+            "ok": true,
+            "title": "UTF-32 Café",
+            "item_title": "Item 32",
+            "item_description": "Body"
+        },
+        {
+            "id": "enc-input-encoding-override",
+            "detected_encodings": [
+                "UTF-8"
+            ],
+            "ok": true,
+            "title": "Café Override",
+            "item_title": "Über",
+            "item_description": "Latin1 bytes"
+        }
+    ]
+}

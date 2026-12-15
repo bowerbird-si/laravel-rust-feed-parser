@@ -1,0 +1,74 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "sanitize-text-escaping",
+            "output": "AT&amp;T &lt;script&gt; &quot;quoted&quot; 'single'"
+        },
+        {
+            "id": "sanitize-html-strip-dangerous-tags",
+            "output": "<p>Hello <strong>world</strong></p>legacykeep text"
+        },
+        {
+            "id": "sanitize-html-encode-instead-of-strip",
+            "output": "<p>Hi</p>&lt;font size=\"3\"&gt;text&lt;/font&gt;bad()"
+        },
+        {
+            "id": "sanitize-html-strip-default-attributes",
+            "output": "<a href=\"https://example.com/\">Link</a><img src=\"https://example.com/a.png\">"
+        },
+        {
+            "id": "sanitize-html-rename-attributes",
+            "output": "<p data-sanitized-class=\"lead\">Body</p>"
+        },
+        {
+            "id": "sanitize-html-add-attributes",
+            "output": "<audio src=\"https://example.com/a.mp3\" preload=\"none\"></audio><video src=\"https://example.com/v.mp4\" preload=\"none\"></video><iframe src=\"https://example.com/embed\" sandbox=\"allow-scripts allow-same-origin\"></iframe>"
+        },
+        {
+            "id": "sanitize-html-strip-comments-true",
+            "output": "<p>BeforeAfter</p>"
+        },
+        {
+            "id": "sanitize-html-strip-comments-false",
+            "output": "<p>Before<!-- note -->After</p>"
+        },
+        {
+            "id": "sanitize-html-keep-div",
+            "output": "<div><p>Inside</p></div>"
+        },
+        {
+            "id": "sanitize-html-resolve-relative-urls",
+            "output": "<p><a href=\"https://example.com/blog/2026/post.html\">Post</a><img src=\"https://example.com/blog/img/pic.png\" alt=\"Pic\"></p><blockquote cite=\"https://example.com/quote\">Q</blockquote><video poster=\"https://example.com/blog/2026/thumb.jpg\" src=\"https://example.com/blog/2026/clip.mp4\" preload=\"none\"><source src=\"https://example.com/blog/2026/clip.webm\"></video>"
+        },
+        {
+            "id": "sanitize-html-https-domains",
+            "output": "<p><a href=\"https://example.com/a\">A</a><a href=\"https://sub.example.com/b\">B</a><a href=\"http://example.org/c\">C</a><img src=\"https://cdn.media.example.test/x.png\"></p>"
+        },
+        {
+            "id": "sanitize-xhtml-construct",
+            "output": "<p>XHTML <a href=\"https://example.com/feed/item\">link</a></p>"
+        },
+        {
+            "id": "sanitize-base64-html",
+            "output": "<p>Base64 <em>HTML</em></p>"
+        },
+        {
+            "id": "sanitize-maybe-html-plain",
+            "output": "2 &lt; 3 and 5 &gt; 4"
+        },
+        {
+            "id": "sanitize-maybe-html-markup",
+            "output": "Hello &amp; <em>world</em>"
+        },
+        {
+            "id": "sanitize-iri-absolutize",
+            "output": "https://example.com/articles/post?a=1&amp;b=2"
+        }
+    ]
+}

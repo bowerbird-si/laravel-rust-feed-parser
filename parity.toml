@@ -5,7 +5,7 @@ schema = 1
 [upstream]
 package = "simplepie/simplepie"
 version = "1.9.0"
-commit = "76cccb1b2c5dcaf44f304c925ab30c0f48643992"     # the full commit SHA of that release
+commit = "76cccb1b2c5dcaf44f304c925ab30c0f48643992"
 license = "BSD-3-Clause"
 url = "https://github.com/simplepie/simplepie"
 
@@ -23,19 +23,365 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 94
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Feed formats and fault-tolerant XML parsing
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of simplepie/simplepie"
+id = "format.rss_20"
+upstream = "SimplePie RSS 2.0 parsing and TYPE_RSS_20 detection"
 status = "planned"
 core = true
+
+[[ability]]
+id = "format.rss_10"
+upstream = "SimplePie RSS 1.0 (RDF) parsing and TYPE_RSS_10 detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.rss_090"
+upstream = "SimplePie RSS 0.90 (RDF) parsing and TYPE_RSS_090 detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.rss_091"
+upstream = "SimplePie RSS 0.91 (Netscape and Userland) parsing and TYPE_RSS_091* detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.rss_092_094"
+upstream = "SimplePie RSS 0.92, 0.93 and 0.94 parsing and TYPE_RSS_092..094 detection"
+status = "planned"
+core = false
+
+[[ability]]
+id = "format.atom_10"
+upstream = "SimplePie Atom 1.0 parsing (text/html/xhtml/base64 constructs) and TYPE_ATOM_10 detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.atom_03"
+upstream = "SimplePie Atom 0.3 parsing (escaped/xml/base64 modes) and TYPE_ATOM_03 detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.fault_tolerance"
+upstream = "SimplePie::init() error reporting on unknown/malformed XML, HTML entity decoding in XML, BOM handling"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Character-set detection and encoding
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "encoding.xml_detection"
+upstream = "Misc::xml_encoding() BOM (UTF-8/16/32) and XML declaration charset detection"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoding.transcoding"
+upstream = "Misc::change_encoding() and SimplePie::set_input_encoding() transcoding to UTF-8"
+status = "planned"
+core = true
+
+[[ability]]
+id = "encoding.output_encoding"
+upstream = "SimplePie::set_output_encoding() and get_encoding()"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Feed-level metadata and item collection
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "feed.title_and_description"
+upstream = "SimplePie::get_title() and get_description() across Atom, RSS, DC and iTunes"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.links_and_permalink"
+upstream = "SimplePie::get_links(), get_link(), get_permalink(), IANA relation aliasing, HTTP Link header and subscribe_url()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.authors_and_contributors"
+upstream = "SimplePie::get_authors(), get_author(), get_contributors() and get_contributor()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.categories"
+upstream = "SimplePie::get_categories() and get_category() across Atom, RSS and DC"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.copyright_and_language"
+upstream = "SimplePie::get_copyright() and get_language() (element, DC, xml:lang, HTTP Content-Language)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.image"
+upstream = "SimplePie::get_image_title(), get_image_url(), get_image_link(), get_image_width() (default 88) and get_image_height() (default 31)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.geo"
+upstream = "SimplePie::get_latitude() and get_longitude() (W3C Basic Geo and GeoRSS)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "feed.base_url"
+upstream = "SimplePie::get_base() xml:base inheritance, alternate/self link and feed URL fallback"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.raw_tags"
+upstream = "SimplePie::get_feed_tags(), get_channel_tags() and get_image_tags()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "feed.items_order_and_slice"
+upstream = "SimplePie::get_items(), get_item(), get_item_quantity(), enable_order_by_date(), sort_items() and set_item_limit()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "feed.merge_items"
+upstream = "SimplePie::merge_items() multifeed merging, per-feed limit and date ordering"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Item-level metadata and namespaces
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "item.id"
+upstream = "Item::get_id() precedence (atom:id, guid, dc:identifier, rdf:about) and MD5 hash fallback"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.title"
+upstream = "Item::get_title() across Atom 1.0/0.3, RSS 1.0/0.90/2.0 and DC"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.description_and_content"
+upstream = "Item::get_description() and get_content() precedence (atom, content:encoded, description, dc, itunes) and cross-fallback"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.links_and_permalink"
+upstream = "Item::get_links(), get_link(), get_permalink() (including guid isPermaLink and enclosure fallback)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.authors_and_contributors"
+upstream = "Item::get_authors(), get_author(), get_contributors() and get_contributor() with source and feed fallback"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.categories"
+upstream = "Item::get_categories() and get_category() across Atom, RSS and DC"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.dates"
+upstream = "Item::get_date(), get_gmdate(), get_updated_date(), get_updated_gmdate() and Parse\\Date timezone normalisation"
+status = "planned"
+core = true
+
+[[ability]]
+id = "item.copyright"
+upstream = "Item::get_copyright() across atom:rights and dc:rights"
+status = "planned"
+core = false
+
+[[ability]]
+id = "item.geo"
+upstream = "Item::get_latitude() and get_longitude() (W3C Basic Geo and GeoRSS)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "item.thumbnail"
+upstream = "Item::get_thumbnail() (media:thumbnail attributes and URL resolution)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "item.source"
+upstream = "Item::get_source() (atom:source metadata accessors)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "item.raw_tags"
+upstream = "Item::get_item_tags()"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Enclosures, Media RSS and iTunes
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "enclosure.rss_and_atom"
+upstream = "Item::get_enclosures() for RSS <enclosure> and Atom <link rel='enclosure'>"
+status = "planned"
+core = true
+
+[[ability]]
+id = "enclosure.media_rss"
+upstream = "Media RSS <media:group> and <media:content> extraction, namespace typo normalisation and hierarchy inheritance"
+status = "planned"
+core = true
+
+[[ability]]
+id = "enclosure.media_metadata"
+upstream = "Enclosure captions, categories (including iTunes), copyright, credits, description, hashes, keywords, player, ratings, restrictions and thumbnails"
+status = "planned"
+core = false
+
+[[ability]]
+id = "enclosure.itunes_duration"
+upstream = "iTunes <itunes:duration> parsing (HH:MM:SS, MM:SS, SS) and Enclosure::get_duration()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "enclosure.helpers"
+upstream = "Enclosure::get_extension(), get_size(), get_handler() and get_real_type()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "enclosure.legacy_embed"
+upstream = "Enclosure::embed(), native_embed() and Misc::output_javascript()"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# HTML sanitiser and IRI resolution
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "sanitize.strip_tags"
+upstream = "Sanitize::strip_htmltags() and encode_instead_of_strip()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitize.attributes"
+upstream = "Sanitize::strip_attributes(), rename_attributes() and add_attributes()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitize.comments_and_div"
+upstream = "Sanitize::strip_comments() and remove_div()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitize.url_resolution"
+upstream = "Sanitize::replace_urls(), set_url_replacements(), set_https_domains() and IRI::absolutize()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitize.constructs"
+upstream = "Sanitize::sanitize() across CONSTRUCT_TEXT, HTML, XHTML, BASE64, IRI and MAYBE_HTML"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Feed autodiscovery and content-type sniffing
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "discovery.content_type_sniffer"
+upstream = "Content\\Type\\Sniffer::get_type() (feed_or_html, text_or_binary, unknown, XML/RSS/Atom MIME)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "discovery.link_autodiscovery"
+upstream = "Locator::autodiscovery() (<link>, <a>, <area> rel='alternate'/'feed' and <base href> resolution)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "discovery.body_and_extension"
+upstream = "Locator LOCATOR_LOCAL/REMOTE_EXTENSION/BODY, max_checked_feeds, get_rel_link() and get_all_discovered_feeds()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "discovery.force_feed"
+upstream = "SimplePie::force_feed() bypassing content-type sniffing and autodiscovery"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# HTTP fetching, caching, limits and legacy PHP APIs
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "fetch.http_client"
+upstream = "SimplePie HTTP client fetching, Accept/User-Agent headers, conditional 304, status_code() and permanent 301 tracking"
+status = "planned"
+core = true
+
+[[ability]]
+id = "fetch.security_and_limits"
+upstream = "Safe remote fetching (SSRF private/link-local IP blocking after DNS and per redirect, redirect/size/time caps) and bounded XML parsing"
+status = "planned"
+core = true
+
+[[ability]]
+id = "cache.feed_cache"
+upstream = "SimplePie feed and autodiscovery cache (enable_cache, cache_duration, autodiscovery_cache_duration, force_cache_fallback, Laravel cache store)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "cache.legacy_drivers"
+upstream = "SimplePie legacy direct File/MySQL/Memcache/Memcached/Redis cache drivers"
+status = "planned"
+core = false
+
+[[ability]]
+id = "misc.legacy_php_apis"
+upstream = "PHP-specific deprecated/runtime APIs (Registry class overrides, force_fsockopen, set_curl_options, handle_content_type, get_favicon, set_image_handler, get_local_date, optional mf2)"
+status = "planned"
+core = false

@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "id": "feed-rss20-full",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n    <title>Example RSS 2.0 Feed</title>\n    <link>https://example.com/blog</link>\n    <atom:link href=\"https://example.com/rss.xml\" rel=\"self\" type=\"application/rss+xml\"/>\n    <description>Synthetic &lt;strong&gt;RSS 2.0&lt;/strong&gt; feed description.</description>\n    <language>en-US</language>\n    <copyright>Copyright 2026 Example Corp</copyright>\n    <category domain=\"https://example.com/topics\">Technology</category>\n    <category>News</category>\n    <image>\n      <url>https://example.com/logo.png</url>\n      <title>Example Logo</title>\n      <link>https://example.com/</link>\n      <width>120</width>\n      <height>60</height>\n    </image>\n    <item>\n      <title>First Post</title>\n      <link>https://example.com/blog/first</link>\n      <guid isPermaLink=\"true\">https://example.com/blog/first</guid>\n      <pubDate>Tue, 15 Dec 2026 10:00:00 +0000</pubDate>\n      <author>alice@example.com</author>\n      <dc:creator>Alice Example</dc:creator>\n      <category domain=\"https://example.com/tags\">Rust</category>\n      <description><![CDATA[<p>Summary of <em>first</em> post.</p>]]></description>\n      <content:encoded><![CDATA[<p>Full body with <a href=\"/docs\">relative link</a> and <script>alert(1)</script>.</p>]]></content:encoded>\n      <enclosure url=\"https://example.com/audio/ep1.mp3\" length=\"1048576\" type=\"audio/mpeg\"/>\n    </item>\n    <item>\n      <title>Second Post</title>\n      <guid isPermaLink=\"false\">urn:example:post:2</guid>\n      <pubDate>Mon, 14 Dec 2026 08:30:00 +0200</pubDate>\n      <description>Plain summary only.</description>\n      <enclosure url=\"https://example.com/media/ep2.ogg\" length=\"2097152\" type=\"audio/ogg\"/>\n    </item>\n  </channel>\n</rss>",
+      "raw_tags": [
+        { "scope": "channel", "namespace": "", "tag": "language" },
+        { "scope": "image", "namespace": "", "tag": "url" },
+        { "scope": "item0", "namespace": "http://purl.org/rss/1.0/modules/content/", "tag": "encoded" }
+      ]
+    },
+    {
+      "id": "feed-rss20-image-default-dimensions",
+      "xml": "<rss version=\"2.0\"><channel><title>Defaults</title><link>https://example.com/</link><description>Desc</description><image><url>https://example.com/img.png</url><title>Img</title></image></channel></rss>"
+    },
+    {
+      "id": "feed-rss10-rdf",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns=\"http://purl.org/rss/1.0/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n  <channel rdf:about=\"https://example.com/rss1.rdf\">\n    <title>Example RSS 1.0</title>\n    <link>https://example.com/rdf</link>\n    <description>RSS 1.0 RDF feed</description>\n    <dc:language>en</dc:language>\n    <dc:rights>CC0 Example</dc:rights>\n    <dc:creator>Jane Van Placeholder</dc:creator>\n    <dc:subject>Syndication</dc:subject>\n  </channel>\n  <image rdf:about=\"https://example.com/rdf-logo.png\">\n    <title>RDF Logo</title>\n    <url>https://example.com/rdf-logo.png</url>\n    <link>https://example.com/rdf</link>\n  </image>\n  <item rdf:about=\"https://example.com/rdf/item-1\">\n    <title>RDF Item One</title>\n    <link>https://example.com/rdf/item-1</link>\n    <description>RDF summary text</description>\n    <content:encoded><![CDATA[<p>RDF full content</p>]]></content:encoded>\n    <dc:date>2026-12-10T12:00:00Z</dc:date>\n    <dc:creator>Bob Example</dc:creator>\n    <dc:subject>RDF</dc:subject>\n    <dc:rights>Public Domain</dc:rights>\n  </item>\n  <item rdf:about=\"https://example.com/rdf/item-2\">\n    <dc:title>DC Title Fallback</dc:title>\n    <dc:description>DC Description</dc:description>\n    <dc:identifier>urn:example:dc:2</dc:identifier>\n    <dc:date>2026-12-09</dc:date>\n  </item>\n</rdf:RDF>"
+    },
+    {
+      "id": "feed-rss090-rdf",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns=\"http://my.netscape.com/rdf/simple/0.9/\">\n  <channel>\n    <title>RSS 0.90 Channel</title>\n    <link>https://example.com/090</link>\n    <description>Legacy Netscape RDF</description>\n  </channel>\n  <image>\n    <title>090 Logo</title>\n    <url>https://example.com/090.gif</url>\n    <link>https://example.com/090</link>\n  </image>\n  <item>\n    <title>Legacy Item</title>\n    <link>https://example.com/090/1</link>\n  </item>\n</rdf:RDF>"
+    },
+    {
+      "id": "feed-rss091-netscape",
+      "xml": "<rss version=\"0.91\"><channel><title>RSS 0.91 Netscape</title><link>https://example.com/091n</link><description>Netscape 0.91</description><item><title>Item N</title><link>https://example.com/091n/1</link></item></channel></rss>"
+    },
+    {
+      "id": "feed-rss092",
+      "xml": "<rss version=\"0.92\"><channel><title>RSS 0.92 Feed</title><link>https://example.com/092</link><description>RSS 0.92</description><item><title>Item 92</title><description>Desc 92</description></item></channel></rss>"
+    },
+    {
+      "id": "feed-rss093",
+      "xml": "<rss version=\"0.93\"><channel><title>RSS 0.93 Feed</title><link>https://example.com/093</link><description>RSS 0.93</description></channel></rss>"
+    },
+    {
+      "id": "feed-rss094",
+      "xml": "<rss version=\"0.94\"><channel><title>RSS 0.94 Feed</title><link>https://example.com/094</link><description>RSS 0.94</description></channel></rss>"
+    },
+    {
+      "id": "feed-atom10-full",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:lang=\"en-GB\" xml:base=\"https://example.com/atom/\">\n  <id>urn:example:atom:feed</id>\n  <title type=\"text\">Example Atom 1.0 Feed</title>\n  <subtitle type=\"html\">&lt;p&gt;Atom &lt;em&gt;subtitle&lt;/em&gt;&lt;/p&gt;</subtitle>\n  <updated>2026-12-15T12:00:00Z</updated>\n  <rights>Copyright 2026 Example Org</rights>\n  <logo>images/logo.svg</logo>\n  <link rel=\"alternate\" type=\"text/html\" href=\"index.html\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"feed.atom\"/>\n  <author>\n    <name>Alice Example</name>\n    <email>alice@example.com</email>\n    <uri>authors/alice</uri>\n  </author>\n  <contributor>\n    <name>Bob Example</name>\n    <uri>https://example.org/bob</uri>\n  </contributor>\n  <category term=\"tech\" scheme=\"https://example.com/cat\" label=\"Technology\"/>\n  <entry>\n    <id>urn:example:atom:entry:1</id>\n    <title type=\"xhtml\"><div xmlns=\"http://www.w3.org/1999/xhtml\">XHTML <em>Title</em></div></title>\n    <link rel=\"alternate\" href=\"entries/one\"/>\n    <link rel=\"related\" href=\"https://example.test/ref\"/>\n    <link rel=\"enclosure\" href=\"files/report.pdf\" type=\"application/pdf\" length=\"524288\" title=\"Report PDF\"/>\n    <published>2026-12-15T09:00:00Z</published>\n    <updated>2026-12-15T11:30:00+01:00</updated>\n    <summary type=\"text\">Short summary &amp; notes</summary>\n    <content type=\"xhtml\"><div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Body with <a href=\"nested/page\">link</a>.</p></div></content>\n    <rights>Entry Rights</rights>\n    <category term=\"rust\" label=\"Rust Lang\"/>\n    <contributor>\n      <name>Jane Van Placeholder</name>\n      <email>jane@example.test</email>\n    </contributor>\n    <source>\n      <id>urn:example:source</id>\n      <title>Origin Feed</title>\n      <subtitle>Origin subtitle</subtitle>\n      <link rel=\"alternate\" href=\"https://source.example.test/\"/>\n      <author><name>Source Author</name></author>\n      <rights>Source Copyright</rights>\n      <logo>https://source.example.test/logo.png</logo>\n    </source>\n  </entry>\n  <entry>\n    <id>urn:example:atom:entry:2</id>\n    <title>Fallback Author Entry</title>\n    <link rel=\"http://www.iana.org/assignments/relation/alternate\" href=\"entries/two\"/>\n    <updated>2026-12-14T15:00:00Z</updated>\n    <content type=\"html\">&lt;p&gt;Only content, no summary.&lt;/p&gt;</content>\n  </entry>\n</feed>",
+      "raw_tags": [
+        { "scope": "feed", "namespace": "http://www.w3.org/2005/Atom", "tag": "id" },
+        { "scope": "item0", "namespace": "http://www.w3.org/2005/Atom", "tag": "published" }
+      ]
+    },
+    {
+      "id": "feed-atom03",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed version=\"0.3\" xmlns=\"http://purl.org/atom/ns#\" xml:lang=\"fr\">\n  <title>Example Atom 0.3</title>\n  <tagline mode=\"escaped\">Tagline &lt;b&gt;bold&lt;/b&gt;</tagline>\n  <copyright>Copyright 2026 Atom03</copyright>\n  <link rel=\"alternate\" type=\"text/html\" href=\"https://example.com/a03\"/>\n  <author>\n    <name>Alice Atom03</name>\n    <url>https://example.com/alice</url>\n    <email>alice@example.test</email>\n  </author>\n  <entry>\n    <id>urn:example:a03:1</id>\n    <title mode=\"escaped\">Entry &amp; One</title>\n    <link rel=\"alternate\" href=\"https://example.com/a03/1\"/>\n    <link rel=\"enclosure\" href=\"https://example.com/a03/clip.mp3\" type=\"audio/mpeg\" length=\"65536\"/>\n    <issued>2026-12-12T08:00:00Z</issued>\n    <modified>2026-12-12T09:00:00Z</modified>\n    <summary>Atom 0.3 summary</summary>\n    <content type=\"text/html\" mode=\"base64\">PHA+QmFzZTY0IGNvbnRlbnQ8L3A+</content>\n  </entry>\n</feed>"
+    },
+    {
+      "id": "feed-namespaces-itunes-mediarss-geo",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns:geo=\"http://www.w3.org/2003/01/geo/wgs84_pos#\" xmlns:georss=\"http://www.georss.org/georss\">\n  <channel>\n    <title>Podcast &amp; Media Feed</title>\n    <link>https://example.com/podcast</link>\n    <itunes:summary>Podcast summary text</itunes:summary>\n    <itunes:author>Host Example</itunes:author>\n    <itunes:image href=\"https://example.com/cover.jpg\"/>\n    <itunes:category text=\"Technology\">\n      <itunes:category text=\"Software\"/>\n    </itunes:category>\n    <itunes:explicit>no</itunes:explicit>\n    <itunes:keywords>podcast, rust, feeds</itunes:keywords>\n    <geo:lat>51.2194</geo:lat>\n    <geo:long>4.4025</geo:long>\n    <item>\n      <title>Episode 1</title>\n      <link>https://example.com/podcast/ep1</link>\n      <pubDate>Tue, 15 Dec 2026 09:00:00 GMT</pubDate>\n      <itunes:subtitle>Episode one subtitle</itunes:subtitle>\n      <itunes:duration>01:02:03</itunes:duration>\n      <itunes:block>yes</itunes:block>\n      <georss:point>50.8503 4.3517</georss:point>\n      <media:thumbnail url=\"https://example.com/thumbs/ep1.jpg\" width=\"320\" height=\"180\"/>\n      <media:group>\n        <media:title>Group Video Title</media:title>\n        <media:description>Group description</media:description>\n        <media:copyright url=\"https://example.com/license\">Example Media</media:copyright>\n        <media:credit role=\"producer\">Jane Van Placeholder</media:credit>\n        <media:hash algo=\"sha-1\">deadbeef0123456789</media:hash>\n        <media:player url=\"https://example.com/player/ep1\"/>\n        <media:rating scheme=\"urn:mpaa\">pg</media:rating>\n        <media:restriction relationship=\"allow\" type=\"country\">be nl</media:restriction>\n        <media:text type=\"plain\" lang=\"en\" start=\"00:00:01\" end=\"00:00:05\">Hello captions</media:text>\n        <media:category label=\"Tech\">tech/dev</media:category>\n        <media:content url=\"https://example.com/video/ep1.mp4\" type=\"video/mp4\" fileSize=\"5242880\" medium=\"video\" bitrate=\"1200\" framerate=\"30\" width=\"1280\" height=\"720\" lang=\"en\" expression=\"full\" channels=\"2\" samplingrate=\"44.1\"/>\n      </media:group>\n    </item>\n    <item>\n      <title>Episode 2 Typo MRSS</title>\n      <pubDate>Mon, 14 Dec 2026 09:00:00 GMT</pubDate>\n      <itunes:duration>12:34</itunes:duration>\n      <geo:lat>-33.8688</geo:lat>\n      <geo:lon>151.2093</geo:lon>\n      <media:content xmlns:media=\"http://search.yahoo.com/mrss\" url=\"https://example.com/audio/ep2.mp3\" type=\"audio/mpeg\" fileSize=\"1000000\"/>\n    </item>\n  </channel>\n</rss>"
+    },
+    {
+      "id": "feed-ordering-dateless-and-slice",
+      "order_by_date": true,
+      "xml": "<rss version=\"2.0\"><channel><title>Ordering</title><link>https://example.com/</link><item><title>Old</title><guid>1</guid><pubDate>Mon, 01 Dec 2026 00:00:00 GMT</pubDate></item><item><title>NoDate</title><guid>2</guid></item><item><title>New</title><guid>3</guid><pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>"
+    },
+    {
+      "id": "feed-ordering-disabled",
+      "order_by_date": false,
+      "start": 1,
+      "end": 1,
+      "xml": "<rss version=\"2.0\"><channel><title>Unordered</title><link>https://example.com/</link><item><title>First</title><guid>1</guid><pubDate>Mon, 01 Dec 2026 00:00:00 GMT</pubDate></item><item><title>Second</title><guid>2</guid><pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate></item><item><title>Third</title><guid>3</guid><pubDate>Wed, 10 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>"
+    },
+    {
+      "id": "feed-item-id-hash-fallback",
+      "xml": "<rss version=\"2.0\"><channel><title>NoGuid</title><link>https://example.com/</link><item><title>Generated ID Item</title><link>https://example.com/post/hash</link><description>Hello hash</description></item></channel></rss>"
+    },
+    {
+      "id": "feed-html-entities-in-xml",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel><title>Caf&eacute; &mdash; News &copy;</title><link>https://example.com/</link><item><title>Item &nbsp; One</title><description>Price &euro;10 &amp; &ldquo;more&rdquo;</description></item></channel></rss>"
+    },
+    {
+      "id": "feed-fault-unknown-root",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><notafeed><hello>world</hello></notafeed>"
+    },
+    {
+      "id": "feed-fault-malformed-xml",
+      "xml": "<rss version=\"2.0\"><channel><title>Broken</channel></rss>"
+    },
+    {
+      "id": "feed-merge-items",
+      "kind": "merge",
+      "limit": 1,
+      "feeds": [
+        "<rss version=\"2.0\"><channel><title>A</title><item><title>A-New</title><guid>a1</guid><pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate></item><item><title>A-Old</title><guid>a2</guid><pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>",
+        "<rss version=\"2.0\"><channel><title>B</title><item><title>B-Mid</title><guid>b1</guid><pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item><item><title>B-Older</title><guid>b2</guid><pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"
+      ]
+    }
+  ]
+}

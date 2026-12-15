@@ -1,0 +1,99 @@
+{
+    "provenance": {
+        "upstream": "simplepie/simplepie",
+        "upstream_version": "1.9.0",
+        "php_version": "8.5",
+        "generator": "conformance/php/generate.php"
+    },
+    "cases": [
+        {
+            "id": "sniffer-html-with-rss-root",
+            "kind": "sniffer",
+            "sniffed_type": "application/rss+xml"
+        },
+        {
+            "id": "sniffer-html-with-rdf-root",
+            "kind": "sniffer",
+            "sniffed_type": "application/rss+xml"
+        },
+        {
+            "id": "sniffer-html-with-atom-root",
+            "kind": "sniffer",
+            "sniffed_type": "application/atom+xml"
+        },
+        {
+            "id": "sniffer-real-html",
+            "kind": "sniffer",
+            "sniffed_type": "text/html"
+        },
+        {
+            "id": "sniffer-rss-xml-header",
+            "kind": "sniffer",
+            "sniffed_type": "application/rss+xml"
+        },
+        {
+            "id": "sniffer-atom-xml-header",
+            "kind": "sniffer",
+            "sniffed_type": "application/atom+xml"
+        },
+        {
+            "id": "sniffer-plain-text",
+            "kind": "sniffer",
+            "sniffed_type": "text/plain"
+        },
+        {
+            "id": "sniffer-plain-binary",
+            "kind": "sniffer",
+            "sniffed_type": "application/octet-stream"
+        },
+        {
+            "id": "sniffer-unknown-html",
+            "kind": "sniffer",
+            "sniffed_type": "text/html"
+        },
+        {
+            "id": "sniffer-unknown-pdf",
+            "kind": "sniffer",
+            "sniffed_type": "application/pdf"
+        },
+        {
+            "id": "discovery-html-link-elements",
+            "kind": "html_links",
+            "base": "https://example.com/blog/index.html",
+            "autodiscovery_candidates": [
+                "https://example.com/rss.xml",
+                "https://example.com/blog/atom.xml",
+                "https://example.com/custom-feed"
+            ],
+            "local_links": [
+                "https://example.com/extra/news.rss",
+                "https://example.com/my-feed-endpoint"
+            ],
+            "remote_links": [
+                "https://feeds.example.org/podcast.xml",
+                "https://other.example.test/subscribe-rss"
+            ],
+            "rel_links": {
+                "hub": "https://hub.example.test/",
+                "self": "https://example.com/blog/index.html",
+                "missing": null
+            }
+        },
+        {
+            "id": "discovery-html-base-href",
+            "kind": "html_links",
+            "base": "https://cdn.example.test/sub/",
+            "autodiscovery_candidates": [
+                "https://example.com/section/before-base.xml",
+                "https://cdn.example.test/sub/after-base.xml"
+            ],
+            "local_links": [
+                "https://cdn.example.test/sub/local.rss"
+            ],
+            "remote_links": [],
+            "rel_links": {
+                "alternate": "https://example.com/section/before-base.xml"
+            }
+        }
+    ]
+}
