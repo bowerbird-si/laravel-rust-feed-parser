@@ -13,7 +13,7 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-feed-parser = "0.1"
+laravel-rust-feed-parser = "0.2"
 ```
 
 ```rust
@@ -86,7 +86,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-feed-parser/blob/ma
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-feed-parser` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-feed-parser` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-feed-parser-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 

@@ -5,7 +5,7 @@ Install `laravel-rust-feed-parser`, parse your first RSS or Atom feed with sanit
 ## Prerequisites
 
 - Rust 1.88 or newer (Edition 2024).
-- A Laravel for Rust 0.3 application if you use the `laravel-rust-feed-parser` adapter crate. If you only parse XML bytes or HTML fragments offline, depend on `laravel-rust-feed-parser-core` instead.
+- A Laravel for Rust 0.4 application if you use the `laravel-rust-feed-parser` adapter crate. If you only parse XML bytes or HTML fragments offline, depend on `laravel-rust-feed-parser-core` instead.
 
 ## Installation
 

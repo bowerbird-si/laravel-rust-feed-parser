@@ -4,7 +4,7 @@ members = ["crates/*"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT AND BSD-3-Clause"
@@ -16,7 +16,7 @@ authors = ["Bowerbird SI"]
 base64 = "0.23"
 encoding_rs = "0.8"
 html5ever = "0.40"
-laravel-rust = { version = "0.3", default-features = false }
+laravel-rust = { version = "0.4", default-features = false }
 md-5 = "0.11"
 quick-xml = "0.41"
 serde = { version = "1", features = ["derive"] }
