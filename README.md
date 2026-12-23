@@ -1,7 +1,7 @@
 # laravel-rust-feed-parser
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-feed-parser/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-feed-parser/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-feed-parser?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-feed-parser) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-feed-parser?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-feed-parser) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2094%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND BSD-3-Clause](https://img.shields.io/badge/licence-MIT%20AND%20BSD--3--Clause-blue?style=flat)](#status-and-licence)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-feed-parser/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-feed-parser/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-feed-parser?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-feed-parser) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-feed-parser?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-feed-parser) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2094%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND BSD-3-Clause](https://img.shields.io/badge/licence-MIT%20AND%20BSD--3--Clause-blue?style=flat)](#status-and-licence) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`simplepie/simplepie`](https://github.com/simplepie/simplepie): fault-tolerant RSS and Atom feed parser with HTML sanitisation and autodiscovery.
@@ -13,7 +13,7 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust-feed-parser = "0.2"
+laravel-rust-feed-parser = "0.3"
 ```
 
 ```rust
@@ -86,7 +86,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-feed-parser/blob/ma
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-feed-parser` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-feed-parser` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-feed-parser-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
