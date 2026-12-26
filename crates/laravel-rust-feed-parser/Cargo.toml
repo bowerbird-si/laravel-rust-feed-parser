@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust.workspace = true
-laravel-rust-feed-parser-core = { version = "0.3.0", path = "../laravel-rust-feed-parser-core" }
+laravel-rust-feed-parser-core = { version = "0.3.1", path = "../laravel-rust-feed-parser-core" }
 thiserror.workspace = true
 tokio = { workspace = true, features = ["net", "time"] }
 tracing.workspace = true

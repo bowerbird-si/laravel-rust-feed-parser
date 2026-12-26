@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
 ### Fixed
 
 - A namespace name written with character references, such as `2005&#47;Atom`, is decoded before it is compared, as SimplePie's parser reads it. The port refused such a feed, or read the elements of that namespace as if they were in another one.

@@ -91,7 +91,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-feed-parser/blob/ma
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-31 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+41 tests · 94 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
