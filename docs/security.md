@@ -11,6 +11,9 @@ Feeds and remote web pages are untrusted input. `laravel-rust-feed-parser` enfor
 - `laravel-rust-feed-parser-core` uses `quick-xml` without DTD loading or external entity expansion. `<!DOCTYPE>` declarations are ignored and never trigger filesystem reads, network requests, or recursive entity expansion (Billion Laughs).
 - Standard XML and HTML4/XHTML named and numeric character references are decoded from a static in-memory lookup table in a single non-recursive pass.
 - `ParseLimits` bounds raw document bytes (5 MiB), aggregate decoded and materialised model bytes (10 MiB), XML nesting depth (64), total elements (100,000), attributes per element including `xmlns` declarations (128), items per feed (1,000), enclosures per item (64), HTML depth (64), and HTML nodes (20,000).
+- A namespace name is resolved once, at its declaration, after its character references are decoded; an element or an attribute refers to that declaration and never reads the name again.
+- At most 256 namespace declarations are in scope at one time. A feed with more is refused with `FeedError::LimitExceeded` and the limit `max_namespace_declarations`. This bound is fixed; it is not a field of `ParseLimits`.
+- An element or an attribute whose namespace prefix is not declared, a prefix declared with an empty namespace name, and a declaration that XML forbids (`xml` bound to another namespace, `xmlns` bound, or a prefix or the default namespace bound to the namespace of `xml` or `xmlns`) are refused with `FeedError::InvalidXml`, as SimplePie's parser refuses them.
 
 ### HTML5 allowlist sanitisation and link validation
 

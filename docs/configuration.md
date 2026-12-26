@@ -70,6 +70,8 @@ let app = Application::configure()
 
 When a feed exceeds an XML bound, `FeedParser::parse_bytes` returns `Err(FeedError::LimitExceeded { limit, detail })`.
 
+One bound of XML is not a field of `ParseLimits`: at most 256 namespace declarations may be in scope at one time while a document is read. A feed with more is refused with the limit `max_namespace_declarations`. Declare namespaces on the outer elements instead of again on each element inside. The declarations of an element count towards `max_attributes_per_element`, and the name of an element's namespace and of an attribute's namespace count towards `max_total_text_bytes` with that element or attribute.
+
 ## HTML sanitiser (`SanitizerConfig`)
 
 `SanitizerConfig` follows SimplePie's HTML sanitisation options while enforcing safe defaults for inline event handlers and URL schemes:

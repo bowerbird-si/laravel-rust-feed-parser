@@ -36,6 +36,7 @@ This document describes the security boundaries, threats, and controls for `lara
     - `max_nesting_depth`: 64 XML levels
     - `max_elements`: 100,000 XML elements per document
     - `max_attributes_per_element`: 128 attributes per XML or HTML element (including `xmlns` / `xmlns:*` declarations)
+    - namespace declarations: at most 256 in scope at one time (a fixed bound, `max_namespace_declarations`); a namespace name is resolved once, at its declaration, and an element or an attribute refers to that declaration; a prefix that is not declared is refused
     - `max_items`: 1,000 items per feed
     - `max_enclosures_per_item`: 64 enclosures per item (honoured even when configured to `0`)
     - `max_html_depth`: 64 HTML nesting levels

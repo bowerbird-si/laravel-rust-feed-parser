@@ -16,7 +16,7 @@ Diagnose and fix common `FeedError` variants, autodiscovery failures, SSRF block
 
 ## `FeedError::LimitExceeded` on a large feed
 
-- **Symptom:** Parsing or fetching returns `Err(FeedError::LimitExceeded { limit, detail })` with `limit` equal to `max_response_bytes`, `max_document_bytes`, `max_total_text_bytes`, `max_nesting_depth`, `max_elements`, `max_attributes_per_element`, or `max_items`.
+- **Symptom:** Parsing or fetching returns `Err(FeedError::LimitExceeded { limit, detail })` with `limit` equal to `max_response_bytes`, `max_document_bytes`, `max_total_text_bytes`, `max_nesting_depth`, `max_elements`, `max_attributes_per_element`, `max_items`, or `max_namespace_declarations` (more than 256 namespace declarations in scope at one time; a fixed bound that is not a field of `ParseLimits`).
 - **Cause:** The feed exceeded one of the default safety ceilings in `FeedParserConfig` or `ParseLimits`.
 - **Fix:** Check `limit` and `detail` in the error. If you trust the specific source and legitimately need a larger ceiling (for example a 10 MiB archive feed), raise both `max_response_bytes` and `limits.max_document_bytes` for that reader rather than globally.
 
@@ -29,7 +29,7 @@ Diagnose and fix common `FeedError` variants, autodiscovery failures, SSRF block
 ## `FeedError::NotAFeed` or `FeedError::InvalidXml`
 
 - **Symptom:** `FeedParser::parse_bytes` returns `Err(FeedError::NotAFeed)` or `Err(FeedError::InvalidXml(...))`.
-- **Cause:** `NotAFeed` means the bytes parsed as well-formed XML, but the root element is not an RSS (`<rss>`, `<rdf:RDF>`) or Atom (`<feed>`) document (for example an XHTML error page). `InvalidXml` means the XML had unclosed tags, invalid syntax, or mismatched end tags.
+- **Cause:** `NotAFeed` means the bytes parsed as well-formed XML, but the root element is not an RSS (`<rss>`, `<rdf:RDF>`) or Atom (`<feed>`) document (for example an XHTML error page). `InvalidXml` means the XML had unclosed tags, invalid syntax, mismatched end tags, an element or an attribute with a namespace prefix that is not declared, a prefix declared with an empty namespace name, or a declaration that XML forbids (such as `xml` bound to another namespace). SimplePie's parser refuses these documents too. A namespace name may be written with character references: `http://www.w3.org/2005&#47;Atom` is the namespace of Atom.
 - **Fix:** Log the HTTP status code and first bytes of the response to verify the upstream host did not return an HTML error page or rate-limit banner.
 
 ## `FeedError::Encoding` on legacy character sets

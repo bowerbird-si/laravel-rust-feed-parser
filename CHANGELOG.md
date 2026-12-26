@@ -6,6 +6,18 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+### Fixed
+
+- A namespace name written with character references, such as `2005&#47;Atom`, is decoded before it is compared, as SimplePie's parser reads it. The port refused such a feed, or read the elements of that namespace as if they were in another one.
+- An element or an attribute whose namespace prefix is not declared, a prefix declared with an empty namespace name, and a declaration that XML forbids (such as `xml` bound to another namespace) are refused with `FeedError::InvalidXml`. SimplePie's parser refuses them; the port read the feed and treated those elements as being in no namespace.
+- The getting-started guide names Rust 1.99 as the minimum version, as the manifest does (it said 1.88).
+
+### Changed
+
+- At most 256 namespace declarations may be in scope at one time while a document is read. A feed with more is refused with `FeedError::LimitExceeded` and the limit `max_namespace_declarations`; before, any number was read. See [Security](docs/security.md).
+- The message of `FeedError::InvalidXml` for a declaration that XML forbids is fixed and no longer repeats the feed's text.
+- Namespace names are resolved once per declaration.
+
 ## [0.3.0] - 2026-12-23
 
 Requires `laravel-rust` 0.5 (was 0.4).
