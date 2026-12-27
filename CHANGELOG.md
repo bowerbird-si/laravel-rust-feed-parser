@@ -6,6 +6,25 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Requires `laravel-rust` 0.7 (was 0.5).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.7 (was 0.5).
+
+### Migration from 0.3
+Update both dependencies if you use the Laravel adapter.
+
+```toml
+[dependencies]
+laravel-rust = "0.7"
+laravel-rust-feed-parser = "0.4"
+```
+
+If you use only `laravel-rust-feed-parser-core`, update it to `"0.4"`. The core crate remains independent of Laravel.
+
 ## [0.3.1] - 2026-12-26
 
 ### Fixed
