@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
 ### Changed
 
 - XML feed parsing now refuses elements with two attributes sharing the same local name in the same namespace via different prefixes (`xmlns:p="u" xmlns:q="u" p:a="1" q:a="2"`) and refuses malformed colon-delimited element or attribute names (such as `<:entry>`) with `FeedError::InvalidXml`, matching SimplePie 1.9.0; feeds that were previously read are now refused (#11).
