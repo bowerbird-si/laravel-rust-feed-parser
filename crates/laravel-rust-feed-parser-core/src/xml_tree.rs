@@ -39,6 +39,8 @@ const MAX_NAMESPACE_DECLARATIONS: usize = 256;
 const RESERVED_PREFIX: &str = "a namespace declaration binds a prefix that XML reserves";
 const EMPTY_NAMESPACE: &str = "a namespace prefix is declared with an empty namespace name";
 const UNDECLARED_PREFIX: &str = "an element or an attribute uses a namespace prefix that is not declared";
+const DUPLICATE_ATTRIBUTE: &str = "an element has the same attribute more than once";
+const INVALID_QNAME: &str = "an element or an attribute has an invalid qualified name";
 
 /// A raw parsed XML element node, mirroring SimplePie's `get_*_tags()` array shape.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -176,7 +178,14 @@ impl Namespaces {
     /// space. It is resolved here, once per declaration, whatever its length.
     fn bind(&mut self, attr: &Attribute<'_>, key: &str) -> Result<(), FeedError> {
         // `xmlns` declares the default namespace, `xmlns:p` the prefix `p`.
-        let prefix = key.strip_prefix("xmlns:").unwrap_or("");
+        let prefix = if let Some(prefix) = key.strip_prefix("xmlns:") {
+            if prefix.is_empty() || prefix.contains(':') {
+                return Err(FeedError::InvalidXml(INVALID_QNAME.to_owned()));
+            }
+            prefix
+        } else {
+            ""
+        };
         let namespace = attr
             .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map_err(|err| FeedError::InvalidXml(err.to_string()))?;
@@ -340,10 +349,28 @@ pub(crate) fn parse_xml(xml: &str, limits: &ParseLimits) -> Result<XmlNode, Feed
     Ok(root)
 }
 
-/// The prefix and the local name of an element's name: the name up to its first colon is the prefix.
+/// The prefix and the local name of an element's or attribute's qualified name.
+fn split_qname(name: &str) -> Result<(&str, &str), FeedError> {
+    match name.split_once(':') {
+        Some((prefix, local)) => {
+            if prefix.is_empty() || local.is_empty() || local.contains(':') {
+                return Err(FeedError::InvalidXml(INVALID_QNAME.to_owned()));
+            }
+            Ok((prefix, local))
+        }
+        None => {
+            if name.is_empty() {
+                return Err(FeedError::InvalidXml(INVALID_QNAME.to_owned()));
+            }
+            Ok(("", name))
+        }
+    }
+}
+
+/// The prefix and the local name of an element's name.
 fn split_name(raw: &[u8]) -> Result<(&str, &str), FeedError> {
     let name = std::str::from_utf8(raw).map_err(|err| FeedError::InvalidXml(err.to_string()))?;
-    Ok(name.split_once(':').unwrap_or(("", name)))
+    split_qname(name)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -433,7 +460,9 @@ fn handle_start(
         // The name of the namespace is copied into the tree once per element, not per attribute.
         match attribs.get_mut(attr_ns.as_ref()) {
             Some(in_namespace) => {
-                in_namespace.insert(attr_local, decoded_val);
+                if in_namespace.insert(attr_local, decoded_val).is_some() {
+                    return Err(FeedError::InvalidXml(DUPLICATE_ATTRIBUTE.to_owned()));
+                }
             }
             None => {
                 attribs.insert(attr_ns.into_owned(), BTreeMap::from([(attr_local, decoded_val)]));
@@ -651,9 +680,11 @@ fn append_text(
 /// The namespace and the local name of an attribute. An attribute without a prefix is in no
 /// namespace, whatever the default namespace is.
 fn resolve_attr_name<'a>(namespaces: &'a Namespaces, key: &str) -> Result<(Cow<'a, str>, String), FeedError> {
-    match key.split_once(':') {
-        Some((prefix, local)) => Ok((namespace_of(namespaces, prefix)?, local.to_owned())),
-        None => Ok((Cow::Borrowed(""), key.to_owned())),
+    let (prefix, local) = split_qname(key)?;
+    if prefix.is_empty() {
+        Ok((Cow::Borrowed(""), local.to_owned()))
+    } else {
+        Ok((namespace_of(namespaces, prefix)?, local.to_owned()))
     }
 }
 

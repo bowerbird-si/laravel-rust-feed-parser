@@ -350,3 +350,50 @@ fn the_feed_type_of_a_feed_with_a_referenced_namespace() {
     );
     assert_eq!(NAMESPACE_ATOM_10, ATOM);
 }
+
+#[test]
+fn duplicate_namespaced_attributes_across_prefixes_are_refused() {
+    let xml = format!(
+        "<feed xmlns=\"{ATOM}\"><title>T</title>\
+         <entry xmlns:p=\"urn:u\" xmlns:q=\"urn:u\" p:a=\"1\" q:a=\"2\"><title>E1</title></entry>\
+         </feed>"
+    );
+    assert_eq!(
+        invalid_xml(&xml),
+        "an element has the same attribute more than once"
+    );
+    // Same local attribute name in two distinct namespaces is valid XML.
+    let valid = format!(
+        "<feed xmlns=\"{ATOM}\"><title>T</title>\
+         <entry xmlns:p=\"urn:u1\" xmlns:q=\"urn:u2\" p:a=\"1\" q:a=\"2\"><title>E1</title></entry>\
+         </feed>"
+    );
+    let feed = parse(&valid).unwrap();
+    assert_eq!(feed.items().len(), 1);
+    assert_eq!(feed.items()[0].title(), Some("E1"));
+}
+
+#[test]
+fn malformed_colon_names_are_refused() {
+    for xml in [
+        format!("<feed xmlns=\"{ATOM}\"><title>T</title><:entry><title>E1</title></:entry></feed>"),
+        format!("<feed xmlns=\"{ATOM}\"><title>T</title><entry:><title>E1</title></entry:></feed>"),
+        format!(
+            "<feed xmlns=\"{ATOM}\" xmlns:p=\"{ATOM}\"><title>T</title>\
+             <p:a:entry><title>E1</title></p:a:entry></feed>"
+        ),
+        format!("<feed xmlns=\"{ATOM}\"><title>T</title><entry :a=\"1\"><title>E1</title></entry></feed>"),
+        format!("<feed xmlns=\"{ATOM}\"><title>T</title><entry a:=\"1\"><title>E1</title></entry></feed>"),
+        format!(
+            "<feed xmlns=\"{ATOM}\" xmlns:p=\"urn:u\"><title>T</title>\
+             <entry p:a:b=\"1\"><title>E1</title></entry></feed>"
+        ),
+        format!("<feed xmlns=\"{ATOM}\" xmlns:=\"urn:u\"><title>T</title></feed>"),
+    ] {
+        assert_eq!(
+            invalid_xml(&xml),
+            "an element or an attribute has an invalid qualified name",
+            "{xml}"
+        );
+    }
+}
