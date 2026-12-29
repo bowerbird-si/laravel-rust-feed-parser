@@ -1709,7 +1709,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-feed-parser"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "laravel-rust",
  "laravel-rust-feed-parser-core",
@@ -1721,7 +1721,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-feed-parser-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "encoding_rs",
